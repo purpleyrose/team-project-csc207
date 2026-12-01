@@ -1,6 +1,6 @@
 package use_case.gutenberg_search;
 
-import entity.GutenbergBook;
+import entities.GutenbergBook;
 import java.util.List;
 
 /** Data-access boundary used by the Gutenberg search interactor. */

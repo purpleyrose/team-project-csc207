@@ -1,6 +1,6 @@
 package data_access;
 
-import entity.GutenbergBook;
+import entities.GutenbergBook;
 import use_case.gutenberg_import.DownloadDataAccessInterface;
 import use_case.gutenberg_search.SearchDataAccessInterface;
 

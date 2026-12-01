@@ -1,6 +1,6 @@
 package data_access;
 
-import entity.GutenbergBook;
+import entities.GutenbergBook;
 import org.junit.jupiter.api.Test;
 import use_case.gutenberg_import.GutenbergTextCleaner;
 import use_case.gutenberg_import.DownloadDataAccessInterface;

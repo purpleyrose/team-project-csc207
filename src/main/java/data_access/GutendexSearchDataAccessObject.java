@@ -3,7 +3,7 @@ package data_access;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import entity.GutenbergBook;
+import entities.GutenbergBook;
 import use_case.gutenberg_search.SearchDataAccessInterface;
 import use_case.gutenberg_search.SearchDataAccessException;
 

@@ -1,6 +1,6 @@
 package use_case.gutenberg_import;
 
-import entity.GutenbergBook;
+import entities.GutenbergBook;
 
 /** Data-access boundary for obtaining the plain-text content of a chosen book. */
 public interface DownloadDataAccessInterface {

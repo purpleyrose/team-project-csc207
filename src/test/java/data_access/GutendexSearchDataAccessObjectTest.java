@@ -1,7 +1,7 @@
 package data_access;
 
 import com.sun.net.httpserver.HttpServer;
-import entity.GutenbergBook;
+import entities.GutenbergBook;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
