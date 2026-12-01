@@ -240,6 +240,10 @@ public class TgswModelWeightsDataAccessObject implements ModelWeightsDataAccessI
      */
     private static List<ConfigEntry> configEntries(ModelConfig config) {
         List<ConfigEntry> entries = new ArrayList<>();
+        String architecture =
+                Objects.requireNonNull(config.getArchitecture(), "config.getArchitecture()");
+        requireWellFormed(architecture, "Config value 'architecture'");
+        entries.add(ConfigEntry.str("architecture", architecture));
         entries.add(requiredInt("vocab_size", config.getVocabSize()));
         entries.add(requiredInt("context_length", config.getContextLength()));
         entries.add(requiredInt("d_model", config.getDModel()));

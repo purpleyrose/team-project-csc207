@@ -88,9 +88,10 @@ class TgswModelWeightsDataAccessObjectTest {
         Decoded decoded = Decoded.parse(saveAndRead(sampleModel()));
 
         // Config: required keys in a fixed order, then optional keys that are present.
-        assertEquals(List.of("vocab_size", "context_length", "d_model", "n_layers", "n_heads", "d_ff",
-                "learning_rate", "train_steps", "final_loss", "corpus_name"),
+        assertEquals(List.of("architecture", "vocab_size", "context_length", "d_model", "n_layers",
+                "n_heads", "d_ff", "learning_rate", "train_steps", "final_loss", "corpus_name"),
                 new ArrayList<>(decoded.config.keySet()));
+        assertConfig(decoded, "architecture", 2, "transformer");
         assertConfig(decoded, "vocab_size", 0, 4);
         assertConfig(decoded, "context_length", 0, 8);
         assertConfig(decoded, "d_model", 0, 2);
@@ -173,8 +174,34 @@ class TgswModelWeightsDataAccessObjectTest {
         StubModel model = new StubModel(config, charTokenizer(), sampleParameters());
 
         Decoded decoded = Decoded.parse(saveAndRead(model));
-        assertEquals(List.of("vocab_size", "context_length", "d_model", "n_layers", "n_heads", "d_ff"),
+        assertEquals(List.of("architecture", "vocab_size", "context_length", "d_model", "n_layers",
+                "n_heads", "d_ff"),
                 new ArrayList<>(decoded.config.keySet()));
+    }
+
+    @Test
+    void savesArchitectureTheDaoDoesNotRecognise() throws IOException {
+        // Supported architectures are ModelFactory's concern, not the file format's.
+        StubModel model = new StubModel(sampleConfig().withArchitecture("lstm"), charTokenizer(),
+                sampleParameters());
+
+        Decoded decoded = Decoded.parse(saveAndRead(model));
+        assertConfig(decoded, "architecture", 2, "lstm");
+    }
+
+    @Test
+    void rejectsNullArchitecture() throws IOException {
+        StubModel model = new StubModel(sampleConfig().withArchitecture(null), charTokenizer(),
+                sampleParameters());
+        assertThrows(NullPointerException.class, () -> dao.save(dir.resolve("m.tgsw").toString(), model));
+        assertEquals(List.of(), listDir());
+    }
+
+    @Test
+    void rejectsArchitectureWithUnpairedSurrogate() {
+        StubModel model = new StubModel(sampleConfig().withArchitecture("\uD800"), charTokenizer(),
+                sampleParameters());
+        assertRejected(model, "Config value 'architecture' is not valid Unicode (unpaired surrogate at index 0)");
     }
 
     @Test
@@ -686,6 +713,7 @@ class TgswModelWeightsDataAccessObjectTest {
         private final OptionalInt trainSteps;
         private final OptionalDouble finalLoss;
         private final Optional<String> corpusName;
+        private String architecture = "transformer";
 
         StubConfig(int vocabSize, int contextLength, int dModel, int nLayers, int nHeads, int dFf,
                    OptionalDouble learningRate, OptionalInt trainSteps, OptionalDouble finalLoss,
@@ -713,8 +741,13 @@ class TgswModelWeightsDataAccessObjectTest {
         @Override public OptionalDouble getFinalLoss() { return finalLoss; }
         @Override public Optional<String> getCorpusName() { return corpusName; }
 
+        StubConfig withArchitecture(String architecture) {
+            this.architecture = architecture;
+            return this;
+        }
+
         @Override
-        public String getArchitecture() { return "transformer"; }
+        public String getArchitecture() { return architecture; }
     }
 
     private static final class StubTokenizer implements Tokenizer {
