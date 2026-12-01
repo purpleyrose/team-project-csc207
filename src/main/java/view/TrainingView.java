@@ -59,7 +59,7 @@ public class TrainingView extends JPanel implements TrainingViewModelListener {
 
     /** Starts a run. */
     private final FlatButton trainButton = new FlatButton("Train", true);
-    /** Stops a run; enabled once training runs in the background (#24). */
+    /** Stops the current run; enabled only while training. */
     private final FlatButton stopButton = new FlatButton("Stop", false);
 
     /** The coloured status pill and its text. */
@@ -102,8 +102,7 @@ public class TrainingView extends JPanel implements TrainingViewModelListener {
         add(buildRunPanel(), BorderLayout.CENTER);
 
         trainButton.addActionListener(e -> onTrain());
-        stopButton.setEnabled(false);
-        stopButton.setToolTipText("Available once training runs in the background");
+        stopButton.addActionListener(e -> onStop());
 
         viewModel.addListener(this);
         render(Snapshot.of(viewModel.getState()));
@@ -116,6 +115,14 @@ public class TrainingView extends JPanel implements TrainingViewModelListener {
      */
     public void setTrainModelController(TrainModelController trainModelController) {
         this.controller = trainModelController;
+    }
+
+    /** Asks the controller to stop the current run. */
+    private void onStop() {
+        if (controller != null) {
+            stopButton.setEnabled(false); // the Stopped update re-renders the buttons
+            controller.stop();
+        }
     }
 
     /**
@@ -358,7 +365,9 @@ public class TrainingView extends JPanel implements TrainingViewModelListener {
         // Disable right away so a double-click can't start a second run before the first
         // update arrives. Every outcome (progress, success, failure) re-renders the button.
         trainButton.setEnabled(false);
-        controller.execute(layers, heads, embedding, context, batch, steps, seed, learningRate);
+        if (!controller.execute(layers, heads, embedding, context, batch, steps, seed, learningRate)) {
+            trainButton.setEnabled(true); // the previous run's thread was still finishing up
+        }
     }
 
     /**
@@ -428,6 +437,7 @@ public class TrainingView extends JPanel implements TrainingViewModelListener {
 
         boolean running = s.status == TrainingStatus.RUNNING;
         trainButton.setEnabled(!running);
+        stopButton.setEnabled(running);
         for (JTextField field : new JTextField[]{layersField, headsField, embeddingField,
                 contextField, learningRateField, batchField, stepsField, seedField}) {
             field.setEnabled(!running);
@@ -472,6 +482,11 @@ public class TrainingView extends JPanel implements TrainingViewModelListener {
                 text = "Done";
                 fg = Theme.SUCCESS;
                 bg = Theme.SUCCESS_SOFT;
+                break;
+            case STOPPED:
+                text = "Stopped";
+                fg = Theme.INK;
+                bg = Theme.BACKGROUND;
                 break;
             case FAILED:
                 text = "Failed";

@@ -9,5 +9,7 @@ public enum TrainingStatus {
     /** Training finished successfully. */
     DONE,
     /** Training stopped because of an error. */
-    FAILED
+    FAILED,
+    /** The user stopped training before it finished. */
+    STOPPED
 }
