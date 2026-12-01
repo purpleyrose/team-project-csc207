@@ -17,17 +17,56 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class GenerateTextControllerTest {
 
     @Test
-    void forwardsTheExactInputsOnce() {
+    void forwardsTheExactInputsOnce() throws InterruptedException {
         List<GenerateTextInputData> receivedRequests = new ArrayList<>();
         GenerateTextController controller = new GenerateTextController(receivedRequests::add);
 
         String prompt = "  First line\nSecond line  ";
         controller.execute(prompt, 12, 0.75f);
+        controller.awaitCompletion();
 
         assertEquals(1, receivedRequests.size());
         GenerateTextInputData request = receivedRequests.get(0);
         assertEquals(prompt, request.getPrompt());
         assertEquals(12, request.getMaxTokens());
         assertEquals(0.75f, request.getTemperature());
+    }
+
+    @Test
+    void executeRunsTheUseCaseOffTheCallingThread() throws InterruptedException {
+        Thread callingThread = Thread.currentThread();
+        List<Boolean> ranInBackground = new ArrayList<>();
+
+        GenerateTextController controller = new GenerateTextController(request -> {
+            ranInBackground.add(Thread.currentThread() != callingThread);
+        });
+
+        controller.execute("Hello", 12, 0.75f);
+        controller.awaitCompletion();
+
+        assertEquals(List.of(true), ranInBackground);
+    }
+
+    @Test
+    void rejectsOverlappingRequestAndAcceptsNextRun() throws InterruptedException {
+        Object gate = new Object();
+        List<String> prompts = new ArrayList<>();
+
+        GenerateTextController controller = new GenerateTextController(request -> {
+            synchronized (gate) {
+                prompts.add(request.getPrompt());
+            }
+        });
+
+        // Hold the gate so the first worker is still running during the second call.
+        synchronized (gate) {
+            assertEquals(true, controller.execute("First", 1, 1f));
+            assertEquals(false, controller.execute("Duplicate", 1, 1f));
+        }
+        controller.awaitCompletion();
+
+        assertEquals(true, controller.execute("Next", 1, 1f));
+        controller.awaitCompletion();
+        assertEquals(List.of("First", "Next"), prompts);
     }
 }
