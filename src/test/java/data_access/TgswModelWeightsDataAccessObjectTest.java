@@ -715,9 +715,6 @@ class TgswModelWeightsDataAccessObjectTest {
 
         @Override
         public String getArchitecture() { return "transformer"; }
-
-        @Override
-        public void loadParameters(Map<String, Tensor> parameters) { throw new UnsupportedOperationException(); }
     }
 
     private static final class StubTokenizer implements Tokenizer {

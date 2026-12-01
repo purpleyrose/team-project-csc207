@@ -1,8 +1,5 @@
 package entities;
 
-import torch.Tensor;
-
-import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
@@ -93,6 +90,4 @@ public interface ModelConfig {
      * @return the architecture, either "transformer", "bigram" or "mlp".
      */
     String getArchitecture();
-
-    void loadParameters(Map<String, Tensor> parameters);
 }
