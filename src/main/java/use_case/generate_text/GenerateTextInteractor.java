@@ -84,7 +84,7 @@ public class GenerateTextInteractor implements GenerateTextInputBoundary{
         }
         float temperature = inputData.getTemperature();
         if (!Float.isFinite(temperature) || temperature <= 0){
-            throw new GenerationException("Choose a finite generation temperature greater than 0");
+            throw new GenerationException("Choose a finite generation temperature greater than 0.");
         }
 
     }
@@ -100,14 +100,18 @@ public class GenerateTextInteractor implements GenerateTextInputBoundary{
      *         produces no tokens, or encoding, prediction, sampling, or decoding fails
      */
     private void generate(GenerateTextInputData inputData, ModelGeneration model) throws GenerationException {
-
-        int contextLength = model.getContextLength();
-        if (contextLength <= 0){
-            throw new GenerationException("Load a model with a positive context length");
+        final int contextLength;
+        final int[] promptTokens;
+        try {
+            contextLength = model.getContextLength();
+            if (contextLength <= 0){
+                throw new GenerationException("Load a model with a positive context length.");
+            }
+            promptTokens = model.encode(inputData.getPrompt());
+        } catch (RuntimeException failure) {
+            throw new GenerationException("This model could not generate text.");
         }
-
-        int[] promptTokens = model.encode(inputData.getPrompt());
-        if (promptTokens.length == 0){
+        if (promptTokens.length == 0) {
             throw new GenerationException("Enter a prompt that produces at least one token.");
         }
 
@@ -116,11 +120,17 @@ public class GenerateTextInteractor implements GenerateTextInputBoundary{
         int[] context = Arrays.copyOfRange(promptTokens, start, promptTokens.length);
 
         for (int generated = 0; generated < inputData.getMaxTokens(); generated++) {
-            Tensor scores = model.nextTokenScore(context);
-            int nextToken = sampler.sample(scores, inputData.getTemperature());
-            String text = model.decode(nextToken);
-            presenter.prepareProgressView(text);
+            int nextToken;
+            String text;
+            try{
+                Tensor scores = model.nextTokenScore(context);
+                nextToken = sampler.sample(scores, inputData.getTemperature());
+                text = model.decode(nextToken);
+            } catch (RuntimeException failure) {
+                throw new GenerationException("The model could not generate text.");
+            }
 
+            presenter.prepareProgressView(text);
             context = appendToContext(context, nextToken, contextLength);
         }
     }

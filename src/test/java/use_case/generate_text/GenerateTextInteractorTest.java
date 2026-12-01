@@ -129,6 +129,27 @@ class GenerateTextInteractorTest {
         assertEquals(2, model.contexts.size());
     }
 
+    @Test
+    void modelRuntimeFailureAfterOneTokenEndsTheStream() {
+        PredictableModel model = new PredictableModel(2, 1) {
+            private int predictions;
+
+            @Override
+            public Tensor nextTokenScore(int[] context) {
+                predictions++;
+                if (predictions == 2) {
+                    throw new IndexOutOfBoundsException("Invalid token index");
+                }
+                return super.nextTokenScore(context);
+            }
+        };
+
+        executeWith(model, new GenerateTextInputData("A", 3, 1f));
+
+        assertEquals(List.of(" thee"), presenter.progress);
+        assertEquals(List.of("progress", "failure"), presenter.callOrder);
+    }
+
     // --- Input validation through execute() ---
 
     @ParameterizedTest
