@@ -66,6 +66,19 @@ public class TgswModelWeightsDataAccessObject implements ModelWeightsDataAccessI
     static final String TOKENIZER_CHAR = "char";
     static final String TOKENIZER_BPE = "bpe";
 
+    // Config keys, shared by the writer and (later) the reader.
+    static final String KEY_ARCHITECTURE = "architecture";
+    static final String KEY_VOCAB_SIZE = "vocab_size";
+    static final String KEY_CONTEXT_LENGTH = "context_length";
+    static final String KEY_D_MODEL = "d_model";
+    static final String KEY_N_LAYERS = "n_layers";
+    static final String KEY_N_HEADS = "n_heads";
+    static final String KEY_D_FF = "d_ff";
+    static final String KEY_LEARNING_RATE = "learning_rate";
+    static final String KEY_TRAIN_STEPS = "train_steps";
+    static final String KEY_FINAL_LOSS = "final_loss";
+    static final String KEY_CORPUS_NAME = "corpus_name";
+
     @Override
     public void save(String path, Model model) throws IOException {
         Objects.requireNonNull(path, "path");
@@ -102,7 +115,8 @@ public class TgswModelWeightsDataAccessObject implements ModelWeightsDataAccessI
     /**
      * Everything to be written, read from the model exactly once and already
      * validated. Only rules that hold for every model architecture are checked;
-     * shape rules that depend on the architecture belong to the loader.
+     * shape rules that depend on the architecture are checked by
+     * {@code Model.loadParameters} when loading.
      */
     private static final class Snapshot {
         final List<ConfigEntry> config;
@@ -242,35 +256,35 @@ public class TgswModelWeightsDataAccessObject implements ModelWeightsDataAccessI
         List<ConfigEntry> entries = new ArrayList<>();
         String architecture =
                 Objects.requireNonNull(config.getArchitecture(), "config.getArchitecture()");
-        requireWellFormed(architecture, "Config value 'architecture'");
-        entries.add(ConfigEntry.str("architecture", architecture));
-        entries.add(requiredInt("vocab_size", config.getVocabSize()));
-        entries.add(requiredInt("context_length", config.getContextLength()));
-        entries.add(requiredInt("d_model", config.getDModel()));
-        entries.add(requiredInt("n_layers", config.getNLayers()));
-        entries.add(requiredInt("n_heads", config.getNHeads()));
-        entries.add(requiredInt("d_ff", config.getDFf()));
+        requireWellFormed(architecture, "Config value '" + KEY_ARCHITECTURE + "'");
+        entries.add(ConfigEntry.str(KEY_ARCHITECTURE, architecture));
+        entries.add(nonNegativeInt(KEY_VOCAB_SIZE, config.getVocabSize()));
+        entries.add(nonNegativeInt(KEY_CONTEXT_LENGTH, config.getContextLength()));
+        entries.add(nonNegativeInt(KEY_D_MODEL, config.getDModel()));
+        entries.add(nonNegativeInt(KEY_N_LAYERS, config.getNLayers()));
+        entries.add(nonNegativeInt(KEY_N_HEADS, config.getNHeads()));
+        entries.add(nonNegativeInt(KEY_D_FF, config.getDFf()));
 
         OptionalDouble learningRate =
                 Objects.requireNonNull(config.getLearningRate(), "config.getLearningRate()");
         if (learningRate.isPresent()) {
-            entries.add(ConfigEntry.f32("learning_rate", (float) learningRate.getAsDouble()));
+            entries.add(ConfigEntry.f32(KEY_LEARNING_RATE, (float) learningRate.getAsDouble()));
         }
         OptionalInt trainSteps =
                 Objects.requireNonNull(config.getTrainSteps(), "config.getTrainSteps()");
         if (trainSteps.isPresent()) {
-            entries.add(requiredInt("train_steps", trainSteps.getAsInt()));
+            entries.add(nonNegativeInt(KEY_TRAIN_STEPS, trainSteps.getAsInt()));
         }
         OptionalDouble finalLoss =
                 Objects.requireNonNull(config.getFinalLoss(), "config.getFinalLoss()");
         if (finalLoss.isPresent()) {
-            entries.add(ConfigEntry.f32("final_loss", (float) finalLoss.getAsDouble()));
+            entries.add(ConfigEntry.f32(KEY_FINAL_LOSS, (float) finalLoss.getAsDouble()));
         }
         Optional<String> corpusName =
                 Objects.requireNonNull(config.getCorpusName(), "config.getCorpusName()");
         if (corpusName.isPresent()) {
-            requireWellFormed(corpusName.get(), "Config value 'corpus_name'");
-            entries.add(ConfigEntry.str("corpus_name", corpusName.get()));
+            requireWellFormed(corpusName.get(), "Config value '" + KEY_CORPUS_NAME + "'");
+            entries.add(ConfigEntry.str(KEY_CORPUS_NAME, corpusName.get()));
         }
         return entries;
     }
@@ -280,7 +294,7 @@ public class TgswModelWeightsDataAccessObject implements ModelWeightsDataAccessI
      * because simpler architectures may not use every size (for example, a
      * bigram model has no attention heads).
      */
-    private static ConfigEntry requiredInt(String key, int value) {
+    private static ConfigEntry nonNegativeInt(String key, int value) {
         if (value < 0) {
             throw new IllegalArgumentException("Config value '" + key
                     + "' must not be negative, got " + value);

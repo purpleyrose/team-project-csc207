@@ -41,6 +41,13 @@ class TgswModelWeightsDataAccessObjectTest {
 
     private static final TensorFactory TENSORS = new NaiveTensorFactory();
 
+    // Values from docs/weight-format.md, kept independent of the class under test.
+    private static final int HEADER_LENGTH = 12;
+    private static final int FOOTER_LENGTH = 4;
+    private static final int I32 = 0;
+    private static final int F32 = 1;
+    private static final int STR = 2;
+
     @TempDir
     Path dir;
 
@@ -59,7 +66,7 @@ class TgswModelWeightsDataAccessObjectTest {
                 0x00, 0x00, 0x00, 0x01,   // version 1
                 0x00, 0x00, 0x00, 0x00    // flags 0
         };
-        assertArrayEquals(expected, Arrays.copyOf(bytes, 12));
+        assertArrayEquals(expected, Arrays.copyOf(bytes, HEADER_LENGTH));
     }
 
     @Test
@@ -67,14 +74,15 @@ class TgswModelWeightsDataAccessObjectTest {
         byte[] bytes = saveAndRead(sampleModel());
 
         CRC32 crc = new CRC32();
-        crc.update(bytes, 0, bytes.length - 4);
-        int footer = new DataInputStream(new ByteArrayInputStream(bytes, bytes.length - 4, 4)).readInt();
+        int footerStart = bytes.length - FOOTER_LENGTH;
+        crc.update(bytes, 0, footerStart);
+        int footer = new DataInputStream(new ByteArrayInputStream(bytes, footerStart, FOOTER_LENGTH)).readInt();
         assertEquals((int) crc.getValue(), footer);
     }
 
     @Test
     void decoderConsumesFileExactlyUpToFooter() throws IOException {
-        // Decoding checks that the footer is the last 4 bytes and nothing follows it.
+        // Decoding checks that the footer is at the very end and nothing follows it.
         Decoded decoded = Decoded.parse(saveAndRead(sampleModel()));
         assertEquals(3, decoded.tensors.size());
     }
@@ -91,17 +99,17 @@ class TgswModelWeightsDataAccessObjectTest {
         assertEquals(List.of("architecture", "vocab_size", "context_length", "d_model", "n_layers",
                 "n_heads", "d_ff", "learning_rate", "train_steps", "final_loss", "corpus_name"),
                 new ArrayList<>(decoded.config.keySet()));
-        assertConfig(decoded, "architecture", 2, "transformer");
-        assertConfig(decoded, "vocab_size", 0, 4);
-        assertConfig(decoded, "context_length", 0, 8);
-        assertConfig(decoded, "d_model", 0, 2);
-        assertConfig(decoded, "n_layers", 0, 1);
-        assertConfig(decoded, "n_heads", 0, 1);
-        assertConfig(decoded, "d_ff", 0, 8);
-        assertConfig(decoded, "learning_rate", 1, 0.001f);
-        assertConfig(decoded, "train_steps", 0, 500);
-        assertConfig(decoded, "final_loss", 1, 1.25f);
-        assertConfig(decoded, "corpus_name", 2, "Shakespeare sonnets");
+        assertConfig(decoded, "architecture", STR, "transformer");
+        assertConfig(decoded, "vocab_size", I32, 4);
+        assertConfig(decoded, "context_length", I32, 8);
+        assertConfig(decoded, "d_model", I32, 2);
+        assertConfig(decoded, "n_layers", I32, 1);
+        assertConfig(decoded, "n_heads", I32, 1);
+        assertConfig(decoded, "d_ff", I32, 8);
+        assertConfig(decoded, "learning_rate", F32, 0.001f);
+        assertConfig(decoded, "train_steps", I32, 500);
+        assertConfig(decoded, "final_loss", F32, 1.25f);
+        assertConfig(decoded, "corpus_name", STR, "Shakespeare sonnets");
 
         // Tokenizer.
         assertEquals("char", decoded.tokenizerType);
@@ -169,8 +177,7 @@ class TgswModelWeightsDataAccessObjectTest {
 
     @Test
     void optionalConfigKeysAreOmittedWhenAbsent() throws IOException {
-        StubConfig config = new StubConfig(4, 8, 2, 1, 1, 8,
-                OptionalDouble.empty(), OptionalInt.empty(), OptionalDouble.empty(), Optional.empty());
+        StubConfig config = sampleConfig().withoutOptionalKeys();
         StubModel model = new StubModel(config, charTokenizer(), sampleParameters());
 
         Decoded decoded = Decoded.parse(saveAndRead(model));
@@ -186,7 +193,7 @@ class TgswModelWeightsDataAccessObjectTest {
                 sampleParameters());
 
         Decoded decoded = Decoded.parse(saveAndRead(model));
-        assertConfig(decoded, "architecture", 2, "lstm");
+        assertConfig(decoded, "architecture", STR, "lstm");
     }
 
     @Test
@@ -206,13 +213,12 @@ class TgswModelWeightsDataAccessObjectTest {
 
     @Test
     void someOptionalKeysCanBePresentWithoutOthers() throws IOException {
-        StubConfig config = new StubConfig(4, 8, 2, 1, 1, 8,
-                OptionalDouble.empty(), OptionalInt.of(42), OptionalDouble.empty(), Optional.of(""));
+        StubConfig config = sampleConfig().withoutOptionalKeys().withTrainSteps(42).withCorpusName("");
         StubModel model = new StubModel(config, charTokenizer(), sampleParameters());
 
         Decoded decoded = Decoded.parse(saveAndRead(model));
-        assertConfig(decoded, "train_steps", 0, 42);
-        assertConfig(decoded, "corpus_name", 2, "");
+        assertConfig(decoded, "train_steps", I32, 42);
+        assertConfig(decoded, "corpus_name", STR, "");
         assertFalse(decoded.config.containsKey("learning_rate"));
         assertFalse(decoded.config.containsKey("final_loss"));
     }
@@ -462,8 +468,7 @@ class TgswModelWeightsDataAccessObjectTest {
 
     @Test
     void rejectsCorpusNameWithUnpairedSurrogate() {
-        StubConfig config = new StubConfig(4, 8, 2, 1, 1, 8,
-                OptionalDouble.empty(), OptionalInt.empty(), OptionalDouble.empty(), Optional.of("\uDC00"));
+        StubConfig config = sampleConfig().withoutOptionalKeys().withCorpusName("\uDC00");
         assertRejected(new StubModel(config, charTokenizer(), sampleParameters()),
                 "Config value 'corpus_name' is not valid Unicode (unpaired surrogate at index 0)");
     }
@@ -472,16 +477,14 @@ class TgswModelWeightsDataAccessObjectTest {
 
     @Test
     void rejectsNegativeRequiredConfigValue() {
-        StubConfig config = new StubConfig(4, -5, 2, 1, 1, 8,
-                OptionalDouble.empty(), OptionalInt.empty(), OptionalDouble.empty(), Optional.empty());
+        StubConfig config = sampleConfig().withoutOptionalKeys().withContextLength(-5);
         assertRejected(new StubModel(config, charTokenizer(), sampleParameters()),
                 "Config value 'context_length' must not be negative, got -5");
     }
 
     @Test
     void rejectsNegativeTrainSteps() {
-        StubConfig config = new StubConfig(4, 8, 2, 1, 1, 8,
-                OptionalDouble.empty(), OptionalInt.of(-1), OptionalDouble.empty(), Optional.empty());
+        StubConfig config = sampleConfig().withoutOptionalKeys().withTrainSteps(-1);
         assertRejected(new StubModel(config, charTokenizer(), sampleParameters()),
                 "Config value 'train_steps' must not be negative, got -1");
     }
@@ -489,12 +492,11 @@ class TgswModelWeightsDataAccessObjectTest {
     @Test
     void acceptsZeroForSizesASimpleModelDoesNotUse() throws IOException {
         // For example, a bigram model has no layers, heads, or feed-forward block.
-        StubConfig config = new StubConfig(4, 1, 4, 0, 0, 0,
-                OptionalDouble.empty(), OptionalInt.empty(), OptionalDouble.empty(), Optional.empty());
+        StubConfig config = sampleConfig().withoutOptionalKeys().withBlockSizes(0, 0, 0);
         Decoded decoded = Decoded.parse(saveAndRead(new StubModel(config, charTokenizer(), sampleParameters())));
-        assertConfig(decoded, "n_layers", 0, 0);
-        assertConfig(decoded, "n_heads", 0, 0);
-        assertConfig(decoded, "d_ff", 0, 0);
+        assertConfig(decoded, "n_layers", I32, 0);
+        assertConfig(decoded, "n_heads", I32, 0);
+        assertConfig(decoded, "d_ff", I32, 0);
     }
 
     // ---- strings longer than writeUTF allows ----
@@ -502,10 +504,9 @@ class TgswModelWeightsDataAccessObjectTest {
     @Test
     void writesStringsLongerThan65535Bytes() throws IOException {
         String longName = "é".repeat(40_000);   // 80,000 UTF-8 bytes
-        StubConfig config = new StubConfig(4, 8, 2, 1, 1, 8,
-                OptionalDouble.empty(), OptionalInt.empty(), OptionalDouble.empty(), Optional.of(longName));
+        StubConfig config = sampleConfig().withoutOptionalKeys().withCorpusName(longName);
         Decoded decoded = Decoded.parse(saveAndRead(new StubModel(config, charTokenizer(), sampleParameters())));
-        assertConfig(decoded, "corpus_name", 2, longName);
+        assertConfig(decoded, "corpus_name", STR, longName);
     }
 
     // ---- target path ----
@@ -704,15 +705,15 @@ class TgswModelWeightsDataAccessObjectTest {
 
     private static final class StubConfig implements ModelConfig {
         private final int vocabSize;
-        private final int contextLength;
+        private int contextLength;
         private final int dModel;
-        private final int nLayers;
-        private final int nHeads;
-        private final int dFf;
-        private final OptionalDouble learningRate;
-        private final OptionalInt trainSteps;
-        private final OptionalDouble finalLoss;
-        private final Optional<String> corpusName;
+        private int nLayers;
+        private int nHeads;
+        private int dFf;
+        private OptionalDouble learningRate;
+        private OptionalInt trainSteps;
+        private OptionalDouble finalLoss;
+        private Optional<String> corpusName;
         private String architecture = "transformer";
 
         StubConfig(int vocabSize, int contextLength, int dModel, int nLayers, int nHeads, int dFf,
@@ -741,8 +742,42 @@ class TgswModelWeightsDataAccessObjectTest {
         @Override public OptionalDouble getFinalLoss() { return finalLoss; }
         @Override public Optional<String> getCorpusName() { return corpusName; }
 
+        // The with... methods change this config and return it, so a test can
+        // start from sampleConfig() and set only the values it is about.
+
         StubConfig withArchitecture(String architecture) {
             this.architecture = architecture;
+            return this;
+        }
+
+        StubConfig withContextLength(int contextLength) {
+            this.contextLength = contextLength;
+            return this;
+        }
+
+        /** Sets the sizes a simple model (such as a bigram model) does not use. */
+        StubConfig withBlockSizes(int nLayers, int nHeads, int dFf) {
+            this.nLayers = nLayers;
+            this.nHeads = nHeads;
+            this.dFf = dFf;
+            return this;
+        }
+
+        StubConfig withoutOptionalKeys() {
+            this.learningRate = OptionalDouble.empty();
+            this.trainSteps = OptionalInt.empty();
+            this.finalLoss = OptionalDouble.empty();
+            this.corpusName = Optional.empty();
+            return this;
+        }
+
+        StubConfig withTrainSteps(int trainSteps) {
+            this.trainSteps = OptionalInt.of(trainSteps);
+            return this;
+        }
+
+        StubConfig withCorpusName(String corpusName) {
+            this.corpusName = Optional.of(corpusName);
             return this;
         }
 
@@ -857,9 +892,10 @@ class TgswModelWeightsDataAccessObjectTest {
             DataInputStream in = new DataInputStream(new ByteArrayInputStream(bytes));
             Decoded d = new Decoded();
 
-            byte[] magic = new byte[4];
+            byte[] expectedMagic = "TGSW".getBytes(StandardCharsets.US_ASCII);
+            byte[] magic = new byte[expectedMagic.length];
             in.readFully(magic);
-            assertArrayEquals("TGSW".getBytes(StandardCharsets.US_ASCII), magic, "magic");
+            assertArrayEquals(expectedMagic, magic, "magic");
             assertEquals(1, in.readInt(), "version");
             assertEquals(0, in.readInt(), "flags");
 
@@ -869,9 +905,9 @@ class TgswModelWeightsDataAccessObjectTest {
                 int tag = in.readUnsignedByte();
                 Object value;
                 switch (tag) {
-                    case 0: value = in.readInt(); break;
-                    case 1: value = in.readFloat(); break;
-                    case 2: value = readString(in); break;
+                    case I32: value = in.readInt(); break;
+                    case F32: value = in.readFloat(); break;
+                    case STR: value = readString(in); break;
                     default: throw new AssertionError("unknown config tag " + tag + " for " + key);
                 }
                 assertNull(d.config.put(key, new ConfigValue(tag, value)), "duplicate config key " + key);
@@ -910,7 +946,7 @@ class TgswModelWeightsDataAccessObjectTest {
             }
 
             int consumed = bytes.length - in.available();
-            assertEquals(bytes.length - 4, consumed, "footer must be exactly the last 4 bytes");
+            assertEquals(bytes.length - FOOTER_LENGTH, consumed, "footer must be exactly the last bytes");
             CRC32 crc = new CRC32();
             crc.update(bytes, 0, consumed);
             assertEquals((int) crc.getValue(), in.readInt(), "checksum");
