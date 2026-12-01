@@ -64,4 +64,10 @@ class TemperatureTokenSamplerTest {
             assertTrue(error.getMessage().contains("scores"));
         }
     }
+
+    @Test
+    void nearOneDrawSkipsZeroProbabilityToken() throws GenerationException {
+        TokenSampler nearOne = new TemperatureTokenSampler(() -> Math.nextDown(1.0));
+        assertEquals(1, nearOne.sample(scores(0f, 2f, -1000f), 1f));
+    }
 }

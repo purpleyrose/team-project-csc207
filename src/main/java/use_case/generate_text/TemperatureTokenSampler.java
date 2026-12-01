@@ -44,7 +44,7 @@ public class TemperatureTokenSampler implements TokenSampler {
             total += probability;
         }
 
-        double threshold = randomDraw.getAsDouble();
+        double threshold = randomDraw.getAsDouble() * total;
         double cumulative = 0.0;
         for (int token = 0; token < probabilities.length - 1; token++) {
             cumulative += probabilities[token];
