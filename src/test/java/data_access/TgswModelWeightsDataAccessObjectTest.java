@@ -51,7 +51,11 @@ class TgswModelWeightsDataAccessObjectTest {
     @TempDir
     Path dir;
 
-    private final TgswModelWeightsDataAccessObject dao = new TgswModelWeightsDataAccessObject();
+    // Saving never uses the factories, so these stubs fail if called.
+    private final TgswModelWeightsDataAccessObject dao = new TgswModelWeightsDataAccessObject(
+            (config, tokenizer, seed) -> fail("ModelFactory should not be used when saving"),
+            (type, tokens, merges) -> fail("TokenizerFactory should not be used when saving"),
+            TENSORS);
 
     // ------------------------------------------------------------------
     // Header and footer

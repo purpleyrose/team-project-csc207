@@ -23,8 +23,12 @@ import java.util.zip.CheckedOutputStream;
 
 import entities.Model;
 import entities.ModelConfig;
+import entities.ModelFactory;
 import entities.Tokenizer;
+import entities.TokenizerFactory;
 import torch.Tensor;
+import torch.TensorFactory;
+import use_case.save_load_model.InvalidWeightFileException;
 import use_case.save_load_model.ModelWeightsDataAccessInterface;
 
 /**
@@ -78,6 +82,29 @@ public class TgswModelWeightsDataAccessObject implements ModelWeightsDataAccessI
     static final String KEY_TRAIN_STEPS = "train_steps";
     static final String KEY_FINAL_LOSS = "final_loss";
     static final String KEY_CORPUS_NAME = "corpus_name";
+
+    private final ModelFactory modelFactory;
+    private final TokenizerFactory tokenizerFactory;
+    private final TensorFactory tensorFactory;
+
+    /**
+     * Creates a DAO that uses the given factories to rebuild loaded models.
+     *
+     * @param modelFactory     builds an empty model of the saved architecture
+     * @param tokenizerFactory rebuilds the saved tokenizer
+     * @param tensorFactory    creates the saved weight tensors
+     */
+    public TgswModelWeightsDataAccessObject(ModelFactory modelFactory, TokenizerFactory tokenizerFactory,
+                                            TensorFactory tensorFactory) {
+        this.modelFactory = Objects.requireNonNull(modelFactory, "modelFactory");
+        this.tokenizerFactory = Objects.requireNonNull(tokenizerFactory, "tokenizerFactory");
+        this.tensorFactory = Objects.requireNonNull(tensorFactory, "tensorFactory");
+    }
+
+    @Override
+    public Model load(String path) throws IOException, InvalidWeightFileException {
+        throw new UnsupportedOperationException("Loading .tgsw files is not implemented yet");
+    }
 
     @Override
     public void save(String path, Model model) throws IOException {
