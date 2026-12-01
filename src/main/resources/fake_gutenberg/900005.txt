@@ -1,0 +1,17 @@
+The Project Gutenberg EBook of THE PILGRIM'S PROGRESS (FAKE OFFLINE FIXTURE)
+Author information in this fixture is illustrative.
+Do not redistribute as an authentic Gutenberg edition.
+
+*** START OF THE PROJECT GUTENBERG EBOOK THE PILGRIM'S PROGRESS ***
+
+The pilgrim crossed a wooden bridge at dawn.
+Beside the road stood a sign with two arrows, one pointing toward comfort
+and the other toward a steep mountain pass.
+He carried a notebook and resolved to ask for guidance at the next village.
+
+This is original demonstration prose, not a passage from Bunyan.
+
+*** END OF THE PROJECT GUTENBERG EBOOK THE PILGRIM'S PROGRESS ***
+
+Mock licence/footer for exercising the cleaner.
+This is a local test fixture and not a Project Gutenberg download.
