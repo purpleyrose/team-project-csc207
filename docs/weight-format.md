@@ -82,16 +82,20 @@ Each entry:
 | type tag | `u8` | `0` = `i32`, `1` = `f32`, `2` = `str` |
 | value | `i32` / `f32` / `str` | depends on the type tag |
 
-**Required keys** (all type `i32`):
 
-| Key | Meaning |
-|---|---|
-| `vocab_size` | number of tokens; must equal the tokenizer's vocab size |
-| `context_length` | maximum sequence length the model was trained with |
-| `d_model` | embedding / hidden dimension |
-| `n_layers` | number of transformer blocks |
-| `n_heads` | attention heads per block (`d_model` must be divisible by `n_heads`) |
-| `d_ff` | hidden size of each block's feed-forward layer |
+**Required keys:**
+
+| Key | Type | Meaning |
+|---|---|---|
+| `architecture` | `str` | which model to build: `"bigram"`, `"mlp"` or `"transformer"` |
+| `vocab_size` | `i32` | number of tokens; must equal the tokenizer's vocab size |
+| `context_length` | `i32` | maximum sequence length the model was trained with |
+| `d_model` | `i32` | embedding / hidden dimension |
+| `n_layers` | `i32` | number of transformer blocks |
+| `n_heads` | `i32` | attention heads per block (`d_model` must be divisible by `n_heads` when `n_heads` > 0) |
+| `d_ff` | `i32` | hidden size of each block's feed-forward layer |
+
+Keys an architecture doesn't use are written as `0` (a bigram model has no blocks, so `n_layers`, `n_heads` and `d_ff` are 0).
 
 **Optional keys** (for display only; not needed to rebuild the model):
 
@@ -202,6 +206,11 @@ A loader must reject the file, throwing an `InvalidWeightFileException` with a c
 | 10 | The file ends early | `File is truncated` |
 | 11 | Bytes remain after the footer | `Unexpected data after footer` |
 | 12 | CRC32 doesn't match | `Checksum mismatch: file is corrupted` |
+| 13 | Unknown architecture | Unknown architecture 'lstm' |
+
+
+Rules 8 and 9 are checked by `Model.loadParameters`. The DAO catches its `IllegalArgumentException` and rethrows it as an `InvalidWeightFileException`, keeping the message.
+
 
 Genuine I/O failures (file not found, permission denied) should stay `IOException`s. `InvalidWeightFileException` is only for "the file exists but its contents are wrong."
 
@@ -231,7 +240,7 @@ The DAO needs these from the entities. They should be agreed on early so Save/Lo
 - **`Model.parameters()`** → `Map<String, Tensor>` (use a `LinkedHashMap` so the order is stable).
 - **`Model.config()`** → the hyperparameters object holding the required config keys.
 - **`Model.tokenizer()`** → exposes the type, the tokens in ID order, and (for BPE) the merges.
-- **A way to build a model from a config, tokenizer, and parameter map** (constructor or factory).
+- **`ModelFactory.create(config, tokenizer, seed)`** → builds an empty model of the config's architecture, then **`Model.loadParameters(weights)`** fills in the saved weights and checks rules 8 and 9.
 - **`Tensor` raw data access.** Writing a tensor with `get(int...)` on every element works but is slow. We should add something like `float[] toArray()` (returns a copy, row-major) to `Tensor`, plus a factory method to build a tensor from an array and shape.
 
 ---
@@ -249,6 +258,7 @@ The DAO needs these from the entities. They should be agreed on early so Save/Lo
 - [ ] File cut off halfway → rejected (rule 10).
 - [ ] Flip one byte in the middle → checksum mismatch (rule 12).
 - [ ] Tensors written in a shuffled order → still loads correctly.
+- [ ] Unknown `architecture` ==> rejected (rule 13).
 
 ---
 
