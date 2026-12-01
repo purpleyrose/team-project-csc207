@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** Tests temperature-based token selection using fixed scores and controlled draws. */
 class TemperatureTokenSamplerTest {
     private final TokenSampler sampler = new TemperatureTokenSampler(() -> 0.20);
 
