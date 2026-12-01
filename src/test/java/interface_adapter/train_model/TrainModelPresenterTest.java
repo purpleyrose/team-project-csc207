@@ -181,4 +181,44 @@ class TrainModelPresenterTest {
 
         assertEquals(TrainingStatus.FAILED, seen[0]);
     }
+
+    // ---------------------------------------------------------------------
+    // Stopped
+    // ---------------------------------------------------------------------
+
+    @Test
+    void stoppedSetsStatusAndKeepsProgressAndHistory() {
+        presenter.prepareProgressView(new TrainModelOutputData(1, 10, 3.0f));
+        presenter.prepareProgressView(new TrainModelOutputData(2, 10, 2.5f));
+
+        presenter.prepareStoppedView();
+
+        TrainingState s = state();
+        assertEquals(TrainingStatus.STOPPED, s.getStatus());
+        assertEquals(2, s.getSteps());
+        assertEquals(10, s.getTotalSteps());
+        assertEquals(2.5f, s.getLoss(), EPS);
+        assertEquals(List.of(3.0f, 2.5f), s.getLossHistory());
+    }
+
+    @Test
+    void stoppedNotifiesListenersOnce() {
+        presenter.prepareProgressView(new TrainModelOutputData(1, 10, 3.0f));
+        notifications = 0;
+
+        presenter.prepareStoppedView();
+
+        assertEquals(1, notifications);
+    }
+
+    @Test
+    void progressAfterStoppedStartsAFreshHistory() {
+        presenter.prepareProgressView(new TrainModelOutputData(1, 10, 3.0f));
+        presenter.prepareStoppedView();
+
+        presenter.prepareProgressView(new TrainModelOutputData(1, 5, 4.0f));
+
+        assertEquals(TrainingStatus.RUNNING, state().getStatus());
+        assertEquals(List.of(4.0f), state().getLossHistory());
+    }
 }

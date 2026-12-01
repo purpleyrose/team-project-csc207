@@ -7,7 +7,6 @@ import interface_adapter.train_model.TrainingViewModel;
 import trainer.FakeModelTrainer;
 import use_case.train_model.ModelTrainer;
 import use_case.train_model.TrainModelDataAccessInterface;
-import use_case.train_model.TrainModelInputBoundary;
 import use_case.train_model.TrainModelInteractor;
 import use_case.train_model.TrainModelOutputBoundary;
 import view.Theme;
@@ -75,12 +74,7 @@ public class AppBuilder {
         }
         TrainModelOutputBoundary presenter = new TrainModelPresenter(trainingViewModel);
         TrainModelInteractor interactor = new TrainModelInteractor(corpusDataAccess, presenter, modelTrainer);
-
-        // TEMPORARY until #24: run training off the Swing thread so the window stays responsive.
-        TrainModelInputBoundary offSwingThread = inputData ->
-                new Thread(() -> interactor.execute(inputData), "training").start();
-
-        trainingView.setTrainModelController(new TrainModelController(offSwingThread));
+        trainingView.setTrainModelController(new TrainModelController(interactor));
         return this;
     }
 

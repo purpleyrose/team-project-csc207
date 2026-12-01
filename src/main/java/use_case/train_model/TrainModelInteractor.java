@@ -116,6 +116,13 @@ public class TrainModelInteractor implements TrainModelInputBoundary {
                         presenter.prepareProgressView(new TrainModelOutputData(step, totalSteps, loss))
         );
 
+        // A stop request interrupts this thread, and the trainer returns early.
+        // Thread.interrupted() also clears the flag, since the stop has now been handled.
+        if (Thread.interrupted()) {
+            presenter.prepareStoppedView();
+            return;
+        }
+
         TrainModelOutputData outputData = new TrainModelOutputData(
                 inputData.getTrainingSteps(),
                 inputData.getTrainingSteps(),

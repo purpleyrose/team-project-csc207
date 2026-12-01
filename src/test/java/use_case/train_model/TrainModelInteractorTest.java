@@ -62,6 +62,54 @@ class TrainModelInteractorTest {
     }
 
     @Test
+    void interruptedRunPreparesStoppedViewInsteadOfSuccess() {
+        StubCorpus corpus = new StubCorpus(true);
+        // Simulates Stop: the thread is interrupted while training, so the trainer returns early.
+        ModelTrainer stoppedTrainer = (c, data, listener) -> {
+            listener.onStep(1, 3, 2.0f);
+            Thread.currentThread().interrupt();
+            return 2.0f;
+        };
+        TrainModelInteractor interactor =
+                new TrainModelInteractor(() -> corpus, presenter, stoppedTrainer);
+
+        interactor.execute(inputData);
+
+        assertEquals(1, presenter.stopped);
+        assertTrue(presenter.successes.isEmpty());
+        assertEquals(List.of("progress", "stopped"), presenter.callOrder);
+    }
+
+    @Test
+    void stoppedRunClearsTheInterruptFlag() {
+        StubCorpus corpus = new StubCorpus(true);
+        ModelTrainer stoppedTrainer = (c, data, listener) -> {
+            Thread.currentThread().interrupt();
+            return 1.0f;
+        };
+        TrainModelInteractor interactor =
+                new TrainModelInteractor(() -> corpus, presenter, stoppedTrainer);
+
+        interactor.execute(inputData);
+
+        // The stop has been handled, so the flag must not leak into later work on this thread.
+        assertFalse(Thread.currentThread().isInterrupted());
+    }
+
+    @Test
+    void uninterruptedRunNeverPreparesStoppedView() {
+        StubCorpus corpus = new StubCorpus(true);
+        FakeTrainer trainer = new FakeTrainer(new float[]{3.0f, 2.0f}, 2.0f);
+        TrainModelInteractor interactor =
+                new TrainModelInteractor(() -> corpus, presenter, trainer);
+
+        interactor.execute(inputData);
+
+        assertEquals(0, presenter.stopped);
+        assertEquals(1, presenter.successes.size());
+    }
+
+    @Test
     void trainerReceivesCorpusAndInputDataFromInteractor() {
         StubCorpus corpus = new StubCorpus(true);
         FakeTrainer trainer = new FakeTrainer(new float[0], 0.1f);
@@ -354,6 +402,7 @@ class TrainModelInteractorTest {
         final List<TrainModelOutputData> successes = new ArrayList<>();
         final List<String> failures = new ArrayList<>();
         final List<String> callOrder = new ArrayList<>();
+        int stopped;
 
         @Override
         public void prepareProgressView(TrainModelOutputData outputData) {
@@ -371,6 +420,12 @@ class TrainModelInteractorTest {
         public void prepareFailureView(String errorMessage) {
             failures.add(errorMessage);
             callOrder.add("failure");
+        }
+
+        @Override
+        public void prepareStoppedView() {
+            stopped++;
+            callOrder.add("stopped");
         }
     }
 }
