@@ -22,7 +22,11 @@ public class GenerateTextPresenter implements GenerateTextOutputBoundary {
 
     @Override
     public void prepareProgressView(String text) {
-        viewModel.getState().appendText(text);
+        GenerateTextState state = viewModel.getState();
+        if (state.getStatus() != GenerateTextStatus.RUNNING) {
+            state.startGeneration();
+        }
+        state.appendText(text);
         viewModel.fireStateChange();
     }
 

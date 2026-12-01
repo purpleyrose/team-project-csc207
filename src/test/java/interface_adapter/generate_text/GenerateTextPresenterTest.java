@@ -27,7 +27,6 @@ class GenerateTextPresenterTest {
         GenerateTextViewModel viewModel = new GenerateTextViewModel();
         presenter = new GenerateTextPresenter(viewModel);
         state = viewModel.getState();
-        state.startGeneration();
 
         viewModel.addListener(() -> {
             displayedText.add(state.getGeneratedText());
@@ -91,7 +90,6 @@ class GenerateTextPresenterTest {
         presenter.prepareProgressView("Partial");
         presenter.prepareFailureView("Generation failed.");
 
-        state.startGeneration();
         presenter.prepareProgressView("Fresh");
         presenter.prepareSuccessView();
 
@@ -113,5 +111,18 @@ class GenerateTextPresenterTest {
         assertEquals(List.of(GenerateTextStatus.RUNNING, GenerateTextStatus.DONE,
                 GenerateTextStatus.FAILED), statuses);
         assertEquals(List.of("", "", "Enter a prompt before generating text."), errorMessages);
+    }
+
+    @Test
+    void secondGenerationStartsWithFreshText() {
+        presenter.prepareProgressView("First");
+        presenter.prepareSuccessView();
+
+        presenter.prepareProgressView("Second");
+        presenter.prepareSuccessView();
+
+        assertEquals(List.of("First", "First", "Second", "Second"), displayedText);
+        assertEquals(List.of(GenerateTextStatus.RUNNING, GenerateTextStatus.DONE,
+                GenerateTextStatus.RUNNING, GenerateTextStatus.DONE), statuses);
     }
 }
