@@ -1,0 +1,453 @@
+package view;
+
+import interface_adapter.generate_text.GenerateTextController;
+import interface_adapter.generate_text.GenerateTextState;
+import interface_adapter.generate_text.GenerateTextStatus;
+import interface_adapter.generate_text.GenerateTextViewModel;
+
+import javax.swing.BorderFactory;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+import javax.swing.Timer;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.GridLayout;
+import java.util.ArrayDeque;
+import java.util.Deque;
+
+/**
+ * Swing panel for entering a prompt and reading the generated continuation.
+ * The controller receives the prompt, token limit and temperature. The write speed
+ * sets how many decoded tokens the view aims to reveal per second.
+ *
+ * <p>Construct and wire the panel on Swing's event dispatch thread. The presenter
+ * updates the shared {@link GenerateTextViewModel} on the generation thread.
+ * The view captures each update there and schedules widget changes on the event
+ * dispatch thread.</p>
+ *
+ * @serial exclude
+ */
+public class GenerateTextView extends JPanel {
+    /** Preferred width of the prompt and settings card, in pixels. */
+    private static final int FORM_WIDTH = 380;
+    /** Initial display rate, in decoded tokens per second. */
+    private static final int DEFAULT_WRITE_SPEED = 10;
+
+    /** Generation state shared with the presenter. */
+    private final GenerateTextViewModel viewModel;
+    /** Receives requests from the Generate button once the application wires the panel. */
+    private GenerateTextController controller;
+
+    /** Multiline prompt whose whitespace is passed through to the controller. */
+    private final JTextArea promptArea = new JTextArea(6, 20);
+    /** Read-only continuation displayed so far. */
+    private final JTextArea outputArea = new JTextArea();
+    /** Maximum number of new tokens requested from the model. */
+    private final JTextField maxTokensField = Theme.field("100");
+    /** Sampling temperature for the current request. */
+    private final JTextField temperatureField = Theme.field("1.0");
+    /** Display rate entered by the user, in tokens per second. */
+    private final JTextField writeSpeedField = Theme.field(Integer.toString(DEFAULT_WRITE_SPEED));
+    /** Starts generation when a controller is connected and the form is ready. */
+    private final FlatButton generateButton = new FlatButton("Generate", true);
+
+    /** Human-readable generation status in the output header. */
+    private final JLabel statusLabel = new JLabel();
+    /** Rounded background coloured for the displayed status. */
+    private final RoundedPanel statusPill =
+            new RoundedPanel(new BorderLayout(), Theme.BACKGROUND, null, 13);
+    /** Message from form validation or a failed generation request. */
+    private final JLabel errorLabel = new JLabel();
+    /** Banner shown while there is an error message to display. */
+    private final RoundedPanel errorBanner =
+            new RoundedPanel(new BorderLayout(), Theme.DANGER_SOFT, null, Theme.CONTROL_RADIUS);
+
+    /** UTF-16 offset of the next token in the accumulated text, tracked on the notifying thread. */
+    private int receivedLength;
+    /** Decoded tokens awaiting display, in arrival order. Accessed on the Swing thread. */
+    private final Deque<String> pendingTokens = new ArrayDeque<>();
+    /** Swing timer that appends queued tokens at the request's display rate. */
+    private final Timer writeTimer = new Timer(1000 / DEFAULT_WRITE_SPEED, e -> displayTokens());
+    /** Maximum tokens appended per timer tick, allowing high rates with fewer repaints. */
+    private int tokensPerTick = 1;
+    /** Last run status received on the Swing thread. Done is displayed once the queue drains. */
+    private GenerateTextStatus latestStatus;
+
+    /** Creates a standalone preview with its own view model and a disabled Generate button. */
+    public GenerateTextView() {
+        this(new GenerateTextViewModel());
+    }
+
+    /**
+     * Displays the view model's current output and status, then subscribes to future updates.
+     *
+     * @param viewModel the view model updated by the Generate Text presenter
+     * @throws NullPointerException if the view model is null
+     */
+    public GenerateTextView(GenerateTextViewModel viewModel) {
+        super(new BorderLayout(24, 0));
+        this.viewModel = viewModel;
+        setBackground(Theme.BACKGROUND);
+        setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
+
+        RoundedPanel form = card();
+        form.add(heading("Prompt", promptArea), BorderLayout.NORTH);
+        form.add(textScroll(promptArea), BorderLayout.CENTER);
+        form.add(buildControls(), BorderLayout.SOUTH);
+        form.setPreferredSize(new Dimension(FORM_WIDTH, form.getPreferredSize().height));
+        add(form, BorderLayout.WEST);
+
+        outputArea.setEditable(false);
+        RoundedPanel output = card();
+        output.add(buildOutputHeader(), BorderLayout.NORTH);
+        output.add(textScroll(outputArea), BorderLayout.CENTER);
+        add(output, BorderLayout.CENTER);
+
+        generateButton.addActionListener(e -> onGenerate());
+        GenerateTextState state = viewModel.getState();
+        String initialText = state.getGeneratedText();
+        receivedLength = initialText.length();
+        outputArea.setText(initialText);
+        latestStatus = state.getStatus();
+        renderStatus(latestStatus);
+        showError(state.getErrorMessage());
+        viewModel.addListener(this::stateChanged);
+    }
+
+    /**
+     * Connects the Generate button to the use case.
+     *
+     * @param controller the controller the button calls, or {@code null} to disconnect it
+     */
+    public void setGenerateTextController(GenerateTextController controller) {
+        this.controller = controller;
+        generateButton.setEnabled(controller != null && promptArea.isEditable());
+    }
+
+    /**
+     * Identifies this screen in the application's card layout.
+     *
+     * @return the view name
+     */
+    public String getViewName() {
+        return "Generate";
+    }
+
+    /**
+     * Creates a padded card using the same surface and border as the Train tab.
+     *
+     * @return an empty card with a border layout
+     */
+    private static RoundedPanel card() {
+        RoundedPanel card = new RoundedPanel(new BorderLayout(0, 12),
+                Theme.SURFACE, Theme.BORDER, Theme.CARD_RADIUS);
+        card.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        return card;
+    }
+
+    /**
+     * Associates a card heading with the text area it labels.
+     *
+     * @param title the visible heading
+     * @param area the prompt or output area
+     * @return the styled heading
+     */
+    private static JLabel heading(String title, JTextArea area) {
+        JLabel label = Theme.title(title);
+        label.setLabelFor(area);
+        return label;
+    }
+
+    /**
+     * Applies the shared text style and enables word wrapping and scrolling.
+     *
+     * @param area the text area to configure
+     * @return the scroll pane containing the area
+     */
+    private static JScrollPane textScroll(JTextArea area) {
+        area.setFont(Theme.sans(Font.PLAIN, 14f));
+        area.setForeground(Theme.INK);
+        area.setBackground(Theme.SURFACE);
+        area.setLineWrap(true);
+        area.setWrapStyleWord(true);
+        JScrollPane scroll = new JScrollPane(area);
+        scroll.setBackground(Theme.SURFACE);
+        scroll.setBorder(Theme.inputBorder(Theme.BORDER));
+        return scroll;
+    }
+
+    /**
+     * Arranges the token limit, temperature, write speed and Generate button below the prompt.
+     *
+     * @return the settings panel for the prompt card
+     */
+    private JPanel buildControls() {
+        JPanel settings = new JPanel(new GridLayout(1, 2, 12, 0));
+        settings.setOpaque(false);
+        settings.add(labeledField("Maximum new tokens", maxTokensField));
+        settings.add(labeledField("Temperature", temperatureField));
+
+        JPanel controls = new JPanel(new BorderLayout(0, 12));
+        controls.setOpaque(false);
+        controls.add(settings, BorderLayout.NORTH);
+        controls.add(labeledField("Write speed (tokens per second)", writeSpeedField), BorderLayout.CENTER);
+        controls.add(generateButton, BorderLayout.SOUTH);
+        return controls;
+    }
+
+    /**
+     * Places a caption above a field and associates the label with that input.
+     *
+     * @param caption the visible field name
+     * @param field the input being labelled
+     * @return the caption and field as one panel
+     */
+    private static JPanel labeledField(String caption, JTextField field) {
+        JLabel label = Theme.caption(caption);
+        label.setLabelFor(field);
+        JPanel panel = new JPanel(new BorderLayout(0, 6));
+        panel.setOpaque(false);
+        panel.add(label, BorderLayout.NORTH);
+        panel.add(field, BorderLayout.CENTER);
+        return panel;
+    }
+
+    /**
+     * Builds the output heading with its status indicator and error banner.
+     *
+     * @return the header displayed above the generated text
+     */
+    private JPanel buildOutputHeader() {
+        statusLabel.setFont(Theme.sans(Font.BOLD, 12f));
+        statusLabel.setBorder(BorderFactory.createEmptyBorder(5, 12, 5, 12));
+        statusPill.add(statusLabel);
+        JPanel row = new JPanel(new BorderLayout());
+        row.setOpaque(false);
+        row.add(heading("Generated text", outputArea), BorderLayout.WEST);
+        row.add(statusPill, BorderLayout.EAST);
+
+        errorLabel.setFont(Theme.sans(Font.PLAIN, 13f));
+        errorLabel.setForeground(Theme.DANGER);
+        errorBanner.setBorder(BorderFactory.createEmptyBorder(10, 14, 10, 14));
+        errorBanner.add(errorLabel);
+        JPanel header = new JPanel(new BorderLayout(0, 12));
+        header.setOpaque(false);
+        header.add(row, BorderLayout.NORTH);
+        header.add(errorBanner, BorderLayout.CENTER);
+        return header;
+    }
+
+    /**
+     * Reads the form, configures display pacing and submits the prompt exactly as entered.
+     * A parsing error leaves the current output visible. If the controller declines
+     * the request because its previous worker is still running, the view restores
+     * the previous output and shows a retry message.
+     */
+    private void onGenerate() {
+        int maxTokens;
+        float temperature;
+        int writeSpeed;
+        try {
+            maxTokens = parseInt(maxTokensField, "Maximum new tokens");
+            temperature = parseTemperature();
+            writeSpeed = parseInt(writeSpeedField, "Write speed");
+            if (writeSpeed < 1) {
+                throw new IllegalArgumentException("Write speed must be at least 1 token per second.");
+            }
+        } catch (IllegalArgumentException error) {
+            showError(error.getMessage());
+            return;
+        }
+
+        // At high rates display several tokens per tick to keep the event queue responsive.
+        tokensPerTick = 1 + (writeSpeed - 1) / 60;
+        int delay = (int) Math.round(1000.0 * tokensPerTick / writeSpeed);
+        writeTimer.setDelay(delay);
+        writeTimer.setInitialDelay(delay);
+
+        GenerateTextState state = viewModel.getState();
+        String previousOutput = state.getGeneratedText();
+        state.startGeneration();
+        viewModel.fireStateChange();
+        if (!controller.execute(promptArea.getText(), maxTokens, temperature)) {
+            // A previous worker can still be returning after its final callback.
+            state.appendText(previousOutput);
+            state.failGeneration("The previous request is still finishing. Try again.");
+            viewModel.fireStateChange();
+        }
+    }
+
+    /**
+     * Reads a whole number after trimming surrounding whitespace.
+     *
+     * @param field the input to read
+     * @param name the field name to include in a validation message
+     * @return the parsed integer
+     * @throws IllegalArgumentException if the input cannot be represented as an {@code int}
+     */
+    private static int parseInt(JTextField field, String name) {
+        try {
+            return Integer.parseInt(field.getText().trim());
+        } catch (NumberFormatException error) {
+            throw new IllegalArgumentException(name + " must be a whole number.");
+        }
+    }
+
+    /**
+     * Reads a finite sampling temperature. The use case checks that it is positive.
+     *
+     * @return the parsed temperature
+     * @throws IllegalArgumentException if the input is malformed, infinite or NaN
+     */
+    private float parseTemperature() {
+        float value;
+        try {
+            value = Float.parseFloat(temperatureField.getText().trim());
+        } catch (NumberFormatException error) {
+            throw new IllegalArgumentException("Temperature must be a number.");
+        }
+        if (!Float.isFinite(value)) {
+            throw new IllegalArgumentException("Temperature must be a finite number.");
+        }
+        return value;
+    }
+
+    /**
+     * Captures the status, message and text on the thread that fired the view model update.
+     * Each progress callback contains the entire continuation. The suffix starting at
+     * {@link #receivedLength} is the newly decoded token to queue on the Swing thread.
+     */
+    private void stateChanged() {
+        GenerateTextState state = viewModel.getState();
+        GenerateTextStatus status = state.getStatus();
+        String text = state.getGeneratedText();
+        String error = state.getErrorMessage();
+        // Progress callbacks carry the entire continuation. Queue only the new token.
+        Runnable render;
+        if (status == GenerateTextStatus.RUNNING && !text.isEmpty()) {
+            String token = text.substring(receivedLength);
+            render = () -> queueToken(token);
+        } else {
+            render = () -> applyState(status, text, error);
+        }
+        receivedLength = text.length();
+        if (SwingUtilities.isEventDispatchThread()) {
+            render.run();
+        } else {
+            SwingUtilities.invokeLater(render);
+        }
+    }
+
+    /**
+     * Adds one decoded piece to the display queue and starts the timer if idle.
+     *
+     * @param token the text of one token, including any spaces or line breaks
+     */
+    private void queueToken(String token) {
+        pendingTokens.addLast(token);
+        if (!writeTimer.isRunning()) {
+            writeTimer.start();
+        }
+    }
+
+    /**
+     * Applies a generation state change on the Swing thread. A successful run shows
+     * Done after its last queued token is visible. A failure immediately displays
+     * all text generated before the error, including tokens still waiting in the queue.
+     *
+     * @param status the generation status captured by the listener
+     * @param text the full continuation at the time of the update
+     * @param error the message to display for a failed request
+     */
+    private void applyState(GenerateTextStatus status, String text, String error) {
+        latestStatus = status;
+        if (status == GenerateTextStatus.DONE) {
+            if (pendingTokens.isEmpty()) {
+                renderStatus(status);
+            }
+            return; // Otherwise displayTokens marks the run done after the last token.
+        }
+        writeTimer.stop();
+        pendingTokens.clear();
+        outputArea.setText(text);
+        renderStatus(status);
+        showError(error);
+    }
+
+    /**
+     * Appends one timer tick's batch in token order and scrolls to the end.
+     * When the last batch of a completed run is visible, the form becomes available again.
+     */
+    private void displayTokens() {
+        StringBuilder batch = new StringBuilder();
+        for (int i = 0; i < tokensPerTick && !pendingTokens.isEmpty(); i++) {
+            batch.append(pendingTokens.removeFirst());
+        }
+        if (batch.length() > 0) {
+            outputArea.append(batch.toString());
+            outputArea.setCaretPosition(outputArea.getDocument().getLength());
+        }
+        if (pendingTokens.isEmpty()) {
+            writeTimer.stop();
+            if (latestStatus == GenerateTextStatus.DONE) {
+                renderStatus(latestStatus);
+            }
+        }
+    }
+
+    /**
+     * Updates the status indicator and enables the form when another request can be entered.
+     *
+     * @param status the status to display
+     */
+    private void renderStatus(GenerateTextStatus status) {
+        boolean editable = status != GenerateTextStatus.RUNNING;
+        promptArea.setEditable(editable);
+        maxTokensField.setEnabled(editable);
+        temperatureField.setEnabled(editable);
+        writeSpeedField.setEnabled(editable);
+        generateButton.setEnabled(editable && controller != null);
+        switch (status) {
+            case RUNNING:
+                setStatusPill("Running", Theme.ACCENT, Theme.ACCENT_SOFT);
+                break;
+            case DONE:
+                setStatusPill("Done", Theme.SUCCESS, Theme.SUCCESS_SOFT);
+                break;
+            case FAILED:
+                setStatusPill("Failed", Theme.DANGER, Theme.DANGER_SOFT);
+                break;
+            default:
+                setStatusPill("Idle", Theme.MUTED, Theme.BACKGROUND);
+        }
+    }
+
+    /**
+     * Applies the label and colours for a generation status.
+     *
+     * @param text the status label
+     * @param foreground the label's text colour
+     * @param background the fill colour of the rounded indicator
+     */
+    private void setStatusPill(String text, Color foreground, Color background) {
+        statusLabel.setText(text);
+        statusLabel.setForeground(foreground);
+        statusPill.setColors(background, null);
+    }
+
+    /**
+     * Updates the error banner after a form check or generation callback.
+     *
+     * @param message the message to display, or {@code null} or an empty string to hide the banner
+     */
+    private void showError(String message) {
+        errorLabel.setText(message);
+        errorBanner.setVisible(message != null && !message.isEmpty());
+    }
+}
