@@ -5,7 +5,7 @@ import entity.GutenbergBook;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import use_case.gutenberg_search.SearchGatewayException;
+import use_case.gutenberg_search.SearchDataAccessException;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -78,7 +78,7 @@ class GutendexSearchDataAccessObjectTest {
     @Test
     void reportsHttpErrors() {
         statusCode = 503;
-        SearchGatewayException error = assertThrows(SearchGatewayException.class,
+        SearchDataAccessException error = assertThrows(SearchDataAccessException.class,
                 () -> gateway.searchBooks("romeo", null, null, false));
         assertTrue(error.getMessage().contains("503"));
     }
@@ -86,7 +86,7 @@ class GutendexSearchDataAccessObjectTest {
     @Test
     void reportsInvalidJson() {
         responseBody = "this is not JSON";
-        assertThrows(SearchGatewayException.class,
+        assertThrows(SearchDataAccessException.class,
                 () -> gateway.searchBooks("romeo", null, null, false));
     }
 

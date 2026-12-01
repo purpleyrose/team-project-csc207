@@ -4,8 +4,8 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import entity.GutenbergBook;
-import use_case.gutenberg_search.SearchGateway;
-import use_case.gutenberg_search.SearchGatewayException;
+import use_case.gutenberg_search.SearchDataAccessInterface;
+import use_case.gutenberg_search.SearchDataAccessException;
 
 import java.io.IOException;
 import java.net.URI;
@@ -24,7 +24,7 @@ import java.util.Map.Entry;
 import java.util.Objects;
 
 /** HTTP/Jackson adapter for the Gutendex catalogue. Does not download books. */
-public class GutendexSearchDataAccessObject implements SearchGateway {
+public class GutendexSearchDataAccessObject implements SearchDataAccessInterface {
     private static final URI DEFAULT_ENDPOINT = URI.create("https://gutendex.com/books/");
 
     private final HttpClient client;
@@ -65,15 +65,15 @@ public class GutendexSearchDataAccessObject implements SearchGateway {
             HttpResponse<String> response = client.send(request,
                     HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (response.statusCode() != 200) {
-                throw new SearchGatewayException(
+                throw new SearchDataAccessException(
                         "Gutendex returned HTTP " + response.statusCode());
             }
             return parseBooks(response.body());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new SearchGatewayException("Gutendex search was interrupted", e);
+            throw new SearchDataAccessException("Gutendex search was interrupted", e);
         } catch (IOException e) {
-            throw new SearchGatewayException("Could not contact Gutendex", e);
+            throw new SearchDataAccessException("Could not contact Gutendex", e);
         }
     }
 
@@ -103,10 +103,10 @@ public class GutendexSearchDataAccessObject implements SearchGateway {
         try {
             root = mapper.readTree(json);
         } catch (JsonProcessingException e) {
-            throw new SearchGatewayException("Gutendex returned invalid JSON", e);
+            throw new SearchDataAccessException("Gutendex returned invalid JSON", e);
         }
         if (root == null || !root.has("results") || !root.get("results").isArray()) {
-            throw new SearchGatewayException("Gutendex JSON is missing a results array");
+            throw new SearchDataAccessException("Gutendex JSON is missing a results array");
         }
 
         List<GutenbergBook> books = new ArrayList<>();
@@ -115,7 +115,7 @@ public class GutendexSearchDataAccessObject implements SearchGateway {
                     || !item.path("title").isTextual()
                     || !item.path("authors").isArray()
                     || !item.path("formats").isObject()) {
-                throw new SearchGatewayException("Gutendex returned incomplete book metadata");
+                throw new SearchDataAccessException("Gutendex returned incomplete book metadata");
             }
 
             List<String> authors = new ArrayList<>();
