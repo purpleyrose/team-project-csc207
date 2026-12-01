@@ -32,9 +32,13 @@ import use_case.save_load_model.ModelWeightsDataAccessInterface;
  * {@code docs/weight-format.md}.
  *
  * <p>This is the only class that knows about the byte layout, string encoding,
- * or checksum. The model is read exactly once into a snapshot, which is
- * validated and then written, so the file always matches what was checked even
- * if the model changes during the save. Files are written to a temporary file
+ * or checksum. The model's structure (config, tokenizer, parameter names and
+ * shapes) is read exactly once into a snapshot and validated before anything is
+ * written, so the file matches what was checked even if the model changes
+ * during the save. Tensor data is read while writing, to avoid holding a second
+ * copy of every weight; this relies on {@code Tensor} being immutable. If a
+ * tensor's data does not match its shape, the save fails with
+ * {@link IllegalArgumentException}. Files are written to a temporary file
  * in the same directory and then moved into place, so a failed save never
  * leaves a partial file at the target path.</p>
  *
@@ -417,7 +421,7 @@ public class TgswModelWeightsDataAccessObject implements ModelWeightsDataAccessI
                 expected *= dim;
             }
             if (data.length != expected) {
-                throw new IllegalStateException("Tensor '" + t.name + "' has " + data.length
+                throw new IllegalArgumentException("Tensor '" + t.name + "' has " + data.length
                         + " elements but its shape needs " + expected);
             }
 

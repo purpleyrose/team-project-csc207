@@ -271,7 +271,7 @@ class TgswModelWeightsDataAccessObjectTest {
         params.put("broken", fakeTensor(new int[]{2, 2}, new float[]{1f, 2f, 3f}));
         StubModel model = new StubModel(sampleConfig(), charTokenizer(), params);
 
-        assertThrows(IllegalStateException.class, () -> dao.save(target.toString(), model));
+        assertThrows(IllegalArgumentException.class, () -> dao.save(target.toString(), model));
         assertArrayEquals(old, Files.readAllBytes(target));
         assertEquals(List.of("model.tgsw"), listDir());
     }
@@ -379,6 +379,14 @@ class TgswModelWeightsDataAccessObjectTest {
         LinkedHashMap<String, Tensor> params = new LinkedHashMap<>();
         params.put("w", null);
         assertRejected(new StubModel(sampleConfig(), charTokenizer(), params), "Tensor 'w' is null");
+    }
+
+    @Test
+    void rejectsTensorWhoseDataDoesNotMatchItsShape() {
+        LinkedHashMap<String, Tensor> params = new LinkedHashMap<>();
+        params.put("broken", fakeTensor(new int[]{2, 2}, new float[]{1f, 2f, 3f}));
+        assertRejected(new StubModel(sampleConfig(), charTokenizer(), params),
+                "Tensor 'broken' has 3 elements but its shape needs 4");
     }
 
     // ---- unpaired surrogates (would otherwise be silently saved as '?') ----
