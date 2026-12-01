@@ -668,6 +668,11 @@ class TgswModelWeightsDataAccessObjectTest {
         public Tokenizer tokenizer() {
             return tokenizer;
         }
+
+        @Override
+        public void loadParameters(Map<String, Tensor> parameters) {
+            throw new UnsupportedOperationException();
+        }
     }
 
     private static final class StubConfig implements ModelConfig {
@@ -707,6 +712,12 @@ class TgswModelWeightsDataAccessObjectTest {
         @Override public OptionalInt getTrainSteps() { return trainSteps; }
         @Override public OptionalDouble getFinalLoss() { return finalLoss; }
         @Override public Optional<String> getCorpusName() { return corpusName; }
+
+        @Override
+        public String getArchitecture() { return "transformer"; }
+
+        @Override
+        public void loadParameters(Map<String, Tensor> parameters) { throw new UnsupportedOperationException(); }
     }
 
     private static final class StubTokenizer implements Tokenizer {
@@ -772,6 +783,10 @@ class TgswModelWeightsDataAccessObjectTest {
             tokenizerCalls++;
             return tokenizer;
         }
+        @Override
+        public void loadParameters(Map<String, Tensor> weights) {
+            throw new UnsupportedOperationException("not needed in these tests");
+        }
     }
 
     // ---- independent decoder, written from docs/weight-format.md ----
@@ -795,6 +810,7 @@ class TgswModelWeightsDataAccessObjectTest {
             this.data = data;
         }
     }
+
 
     private static final class Decoded {
         final Map<String, ConfigValue> config = new LinkedHashMap<>();
@@ -885,4 +901,5 @@ class TgswModelWeightsDataAccessObjectTest {
             return new String(b, StandardCharsets.UTF_8);
         }
     }
+
 }
