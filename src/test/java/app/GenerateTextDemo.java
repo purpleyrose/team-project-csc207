@@ -6,10 +6,12 @@ import use_case.generate_text.ModelGeneration;
 
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
+import java.util.List;
 import java.util.Optional;
 
 /**
- * Starts Text Generation Studio with a model that emits {@code " Test!"} for every token.
+ * Starts Text Generation Studio with phrases from Hamlet's soliloquy (Act 3, Scene 1), one per token.
+ * Try the same prompt at temperatures 0.2 and 2.0 to compare how often each phrase appears.
  * A slow write speed makes it easy to check that Stop keeps the visible text
  * when the model has already produced the rest of the continuation.
  */
@@ -26,7 +28,7 @@ public final class GenerateTextDemo {
      */
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
-            ModelGeneration model = new OneTokenModel();
+            ModelGeneration model = new DemoPhraseModel();
             JFrame app = new AppBuilder()
                     .addTrainingView()
                     .addTrainModelUseCase()
@@ -37,9 +39,14 @@ public final class GenerateTextDemo {
         });
     }
 
-    /** A vocabulary with one token makes the displayed continuation repeatable. */
-    private static final class OneTokenModel implements ModelGeneration {
-        private final Tensor scores = new NaiveTensor(new float[]{0f}, new int[]{1});
+    /** Supplies the same phrase scores for every prompt. The app's sampler chooses each token. */
+    private static final class DemoPhraseModel implements ModelGeneration {
+        private static final List<String> PHRASES = List.of(
+                " To be or not to be,", " that is the question.",
+                " To die, to sleep,", " perchance to dream.",
+                " Ay, there’s the rub.", " What dreams may come.");
+        private final Tensor scores = new NaiveTensor(
+                new float[]{1.5f, 1.2f, 0.9f, 0.6f, 0.3f, 0f}, new int[]{PHRASES.size()});
 
         @Override
         public int getContextLength() {
@@ -58,7 +65,7 @@ public final class GenerateTextDemo {
 
         @Override
         public String decode(int token) {
-            return " Test!";
+            return PHRASES.get(token);
         }
     }
 }
