@@ -5,6 +5,7 @@ import use_case.generate_text.GenerateTextOutputBoundary;
 /**
  * Updates the Generate view model as decoded tokens and the final outcome arrive.
  * Each callback updates the shared state before notifying listeners on the calling thread.
+ * If generation fails, only text from the failed request is preserved.
  */
 public class GenerateTextPresenter implements GenerateTextOutputBoundary {
     /** Holds the generated continuation and notifies the view after each update. */
@@ -27,7 +28,7 @@ public class GenerateTextPresenter implements GenerateTextOutputBoundary {
      */
     @Override
     public void prepareProgressView(String text) {
-        viewModel.getState().appendText(text);
+        currentGeneration().appendText(text);
         viewModel.fireStateChange();
     }
 
@@ -45,7 +46,7 @@ public class GenerateTextPresenter implements GenerateTextOutputBoundary {
      */
     @Override
     public void prepareFailureView(String message) {
-        viewModel.getState().failGeneration(message);
+        currentGeneration().failGeneration(message);
         viewModel.fireStateChange();
     }
 
@@ -54,5 +55,14 @@ public class GenerateTextPresenter implements GenerateTextOutputBoundary {
     public void prepareStoppedView() {
         viewModel.getState().stopGeneration();
         viewModel.fireStateChange();
+    }
+
+    /** The first callback for a request can be a failure before any text arrives. */
+    private GenerateTextState currentGeneration() {
+        GenerateTextState state = viewModel.getState();
+        if (state.getStatus() != GenerateTextStatus.RUNNING) {
+            state.startGeneration();
+        }
+        return state;
     }
 }
