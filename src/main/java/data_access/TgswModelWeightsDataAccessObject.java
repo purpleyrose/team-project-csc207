@@ -32,10 +32,10 @@ import use_case.save_load_model.InvalidWeightFileException;
 import use_case.save_load_model.ModelWeightsDataAccessInterface;
 
 /**
- * Saves models in the version 1 {@code .tgsw} binary format described in
- * {@code docs/weight-format.md}.
+ * Saves and loads models in the version 1 {@code .tgsw} binary format described
+ * in {@code docs/weight-format.md}. Loading is delegated to {@link TgswModelReader}.
  *
- * <p>This is the only class that knows about the byte layout, string encoding,
+ * <p>Together with that reader, this is the only class that knows about the byte layout, string encoding,
  * or checksum. The model's structure (config, tokenizer, parameter names and
  * shapes) is read exactly once into a snapshot and validated before anything is
  * written, so the file matches what was checked even if the model changes
@@ -70,7 +70,7 @@ public class TgswModelWeightsDataAccessObject implements ModelWeightsDataAccessI
     static final String TOKENIZER_CHAR = "char";
     static final String TOKENIZER_BPE = "bpe";
 
-    // Config keys, shared by the writer and (later) the reader.
+    // Config keys, shared by the writer and TgswModelReader.
     static final String KEY_ARCHITECTURE = "architecture";
     static final String KEY_VOCAB_SIZE = "vocab_size";
     static final String KEY_CONTEXT_LENGTH = "context_length";
@@ -83,9 +83,7 @@ public class TgswModelWeightsDataAccessObject implements ModelWeightsDataAccessI
     static final String KEY_FINAL_LOSS = "final_loss";
     static final String KEY_CORPUS_NAME = "corpus_name";
 
-    private final ModelFactory modelFactory;
-    private final TokenizerFactory tokenizerFactory;
-    private final TensorFactory tensorFactory;
+    private final TgswModelReader reader;
 
     /**
      * Creates a DAO that uses the given factories to rebuild loaded models.
@@ -96,14 +94,22 @@ public class TgswModelWeightsDataAccessObject implements ModelWeightsDataAccessI
      */
     public TgswModelWeightsDataAccessObject(ModelFactory modelFactory, TokenizerFactory tokenizerFactory,
                                             TensorFactory tensorFactory) {
-        this.modelFactory = Objects.requireNonNull(modelFactory, "modelFactory");
-        this.tokenizerFactory = Objects.requireNonNull(tokenizerFactory, "tokenizerFactory");
-        this.tensorFactory = Objects.requireNonNull(tensorFactory, "tensorFactory");
+        this.reader = new TgswModelReader(
+                Objects.requireNonNull(modelFactory, "modelFactory"),
+                Objects.requireNonNull(tokenizerFactory, "tokenizerFactory"),
+                Objects.requireNonNull(tensorFactory, "tensorFactory"));
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The whole file is read into memory, which keeps size checks and the
+     * checksum simple; saved models are small enough for this.</p>
+     */
     @Override
     public Model load(String path) throws IOException, InvalidWeightFileException {
-        throw new UnsupportedOperationException("Loading .tgsw files is not implemented yet");
+        Objects.requireNonNull(path, "path");
+        return reader.read(Files.readAllBytes(Paths.get(path)));
     }
 
     @Override
