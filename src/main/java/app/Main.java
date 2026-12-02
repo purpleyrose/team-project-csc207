@@ -12,7 +12,8 @@ public final class Main {
     }
 
     /**
-     * Builds the app and shows its window, on the Swing thread.
+     * Builds the app and shows its window on the Swing thread. This launcher supplies
+     * an empty model source, so a valid Generate Text request reports a missing model.
      *
      * @param args unused
      */

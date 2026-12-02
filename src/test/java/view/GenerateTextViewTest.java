@@ -21,7 +21,13 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Tests how the Generate screen displays a stopped request. */
+/**
+ * Tests stopping generation while the worker is active and while the display timer
+ * still has tokens from a completed run.
+ *
+ * <p>Each scenario runs in a single Swing event so a timer tick cannot reveal a
+ * queued token between the simulated click and the assertions.</p>
+ */
 class GenerateTextViewTest {
 
     @Test

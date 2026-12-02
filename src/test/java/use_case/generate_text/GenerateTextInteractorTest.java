@@ -211,13 +211,23 @@ class GenerateTextInteractorTest {
         interactor.execute(request);
     }
 
-    /** Selects the higher-scoring token and records the temperature passed by the interactor. */
+    /**
+     * Selects the higher-scoring of two tokens and records the requested temperature.
+     *
+     * @param scores the scores for tokens zero and one
+     * @param temperature the temperature passed by the interactor
+     * @return the higher-scoring token ID, or one if the scores are equal
+     */
     private int sample(Tensor scores, float temperature) {
         temperatures.add(temperature);
         return scores.get(0) > scores.get(1) ? 0 : 1;
     }
 
-    /** Checks that failure was the only callback and its message identifies the problem. */
+    /**
+     * Checks that failure was the only callback and its message identifies the problem.
+     *
+     * @param reason the text expected in the failure message
+     */
     private void assertOnlyFailureAbout(String reason) {
         assertEquals(List.of("failure"), presenter.callOrder);
         assertEquals(1, presenter.failures.size());

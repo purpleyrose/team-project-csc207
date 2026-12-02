@@ -26,7 +26,7 @@ public class GenerateTextInteractor implements GenerateTextInputBoundary{
      * Creates the interactor with its model source, presenter, and token sampler.
      *
      * @param dataAccess provides the active model for each request
-     * @param presenter receives generated text, completion, and failure messages
+     * @param presenter receives decoded pieces and the final outcome of the request
      * @param sampler selects each new token from the model's scores
      */
     public GenerateTextInteractor(GenerateTextDataAccessInterface dataAccess,
@@ -38,12 +38,12 @@ public class GenerateTextInteractor implements GenerateTextInputBoundary{
     }
 
     /**
-     * Executes the interactor with the given input data.
-     * Validates the request, looks up the active model once, and streams its continuation.
+     * Validates the request, looks up the active model once and streams its continuation.
      *
-     * <p>Invalid settings or a missing model produce a single failure callback before
-     * any text is sent. If generation fails after some text has been sent, the failure
-     * callback ends the stream. Success is reported after the last decoded token.</p>
+     * <p>The worker checks for interruption before each prediction and again before
+     * publishing its decoded token. When choosing the final callback, it consumes
+     * a pending interrupt and reports a stop. Otherwise it reports the generation
+     * failure, if one occurred, or success after the last token.</p>
      *
      * @param inputData the prompt, maximum number of new tokens, and sampling temperature
      */

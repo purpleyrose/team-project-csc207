@@ -11,8 +11,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /**
  * Unit tests for {@link GenerateTextController}.
  *
- * <p>A recording input boundary captures each request so the test can check
- * the prompt, token limit, and temperature received by the use case.</p>
+ * <p>Recording input boundaries capture the request and the worker's interrupt
+ * flag. The overlap and Stop tests hold a monitor to keep the first worker alive
+ * until the controller receives the second action.</p>
  */
 class GenerateTextControllerTest {
 

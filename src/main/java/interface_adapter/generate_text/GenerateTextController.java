@@ -5,9 +5,14 @@ import use_case.generate_text.GenerateTextInputData;
 
 /**
  * Converts Generate screen inputs into a request for the Generate Text use case.
+ *
+ * <p>Each accepted request runs on its own background thread. Another request
+ * can start once that thread exits. {@link #stop()} interrupts the current worker.</p>
  */
 public class GenerateTextController {
+    /** Executes each accepted request on the worker thread. */
     private final GenerateTextInputBoundary interactor;
+    /** The current or most recent worker, or {@code null} before the first request. */
     private Thread generationThread;
 
     /**
@@ -25,7 +30,7 @@ public class GenerateTextController {
      * @param prompt      the prompt as entered, including spaces and line breaks
      * @param maxTokens   the maximum number of new tokens to generate
      * @param temperature the sampling temperature
-     * @return true if generation started, or false if a request is already running
+     * @return {@code true} if a worker started, or {@code false} if the previous worker is still alive
      */
     public synchronized boolean execute(String prompt, int maxTokens, float temperature) {
         if (generationThread != null && generationThread.isAlive()) {
@@ -40,8 +45,8 @@ public class GenerateTextController {
     }
 
     /**
-     * Asks the current generation worker to stop by interrupting its thread.
-     * Does nothing if no run is in progress.
+     * Interrupts the current generation worker if it is alive. The use case
+     * reports its final outcome asynchronously through the presenter.
      */
     public synchronized void stop() {
         if (generationThread != null && generationThread.isAlive()) {

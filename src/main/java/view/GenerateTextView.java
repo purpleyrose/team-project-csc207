@@ -22,9 +22,10 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 
 /**
- * Swing panel for entering a prompt and reading the generated continuation.
- * The controller receives the prompt, token limit and temperature. The write speed
- * sets how many decoded tokens the view aims to reveal per second.
+ * The Generate tab accepts a prompt, token limit and temperature. The write speed
+ * controls how many decoded tokens the view aims to reveal per second. Stop keeps
+ * the text already visible, including when the worker has finished and the
+ * display timer still has tokens to reveal.
  *
  * <p>Construct and wire the panel on Swing's event dispatch thread. The presenter
  * updates the shared {@link GenerateTextViewModel} on the generation thread.
@@ -41,7 +42,7 @@ public class GenerateTextView extends JPanel {
 
     /** Generation state shared with the presenter. */
     private final GenerateTextViewModel viewModel;
-    /** Receives requests from the Generate button once the application wires the panel. */
+    /** The controller called by the Generate and Stop buttons. */
     private GenerateTextController controller;
 
     /** Multiline prompt whose whitespace is passed through to the controller. */
@@ -78,12 +79,12 @@ public class GenerateTextView extends JPanel {
     private final Timer writeTimer = new Timer(1000 / DEFAULT_WRITE_SPEED, e -> displayTokens());
     /** Maximum tokens appended per timer tick, allowing high rates with fewer repaints. */
     private int tokensPerTick = 1;
-    /** Last run status received on the Swing thread. Done is displayed once the queue drains. */
+    /** Run status tracked by the view. A completed run shows Done once its display queue drains. */
     private GenerateTextStatus latestStatus;
-    /** True from a Stop click until the worker's final update reaches the Swing thread. */
+    /** True while the view waits for the interrupted worker's final update. */
     private boolean waitingForStop;
 
-    /** Creates a standalone preview with its own view model and a disabled Generate button. */
+    /** Creates a standalone preview with its own view model and both action buttons disabled. */
     public GenerateTextView() {
         this(new GenerateTextViewModel());
     }
@@ -189,7 +190,7 @@ public class GenerateTextView extends JPanel {
     }
 
     /**
-     * Arranges the token limit, temperature, write speed and Generate button below the prompt.
+     * Arranges the token limit, temperature, write speed and both action buttons below the prompt.
      *
      * @return the settings panel for the prompt card
      */
@@ -255,9 +256,9 @@ public class GenerateTextView extends JPanel {
 
     /**
      * Reads the form, configures display pacing and submits the prompt exactly as entered.
-     * A parsing error leaves the current output visible. If the controller declines
-     * the request because its previous worker is still running, the view restores
-     * the previous output and shows a retry message.
+     * An unreadable number or a write speed below one leaves the current output
+     * visible. If the previous worker is still finishing, the view restores the
+     * text that was visible before the click and shows a retry message.
      */
     private void onGenerate() {
         int maxTokens;
@@ -295,8 +296,9 @@ public class GenerateTextView extends JPanel {
 
     /**
      * Freezes the visible text and discards tokens waiting for display.
-     * If the worker has finished, the form is ready immediately. Otherwise it
-     * becomes ready when the worker reports its final update.
+     * If the view has received the worker's success update, it shows Stopped
+     * immediately. Otherwise it requests an interrupt and shows Stopping until
+     * the worker's final update reaches the Swing thread.
      */
     private void onStop() {
         if (latestStatus == GenerateTextStatus.DONE) {
@@ -349,8 +351,8 @@ public class GenerateTextView extends JPanel {
 
     /**
      * Captures the status, message and text on the thread that fired the view model update.
-     * Each progress callback contains the entire continuation. The suffix starting at
-     * {@link #receivedLength} is the newly decoded token to queue on the Swing thread.
+     * On a progress update, the state holds all text received so far. The suffix
+     * starting at {@link #receivedLength} is the new piece to queue on the Swing thread.
      */
     private void stateChanged() {
         GenerateTextState state = viewModel.getState();
@@ -374,7 +376,8 @@ public class GenerateTextView extends JPanel {
     }
 
     /**
-     * Adds one decoded piece to the display queue and starts the timer if idle.
+     * Queues one decoded piece for the timer. Pieces arriving while the view
+     * waits for a stop request to finish are discarded.
      *
      * @param token the text of one token, including any spaces or line breaks
      */
@@ -389,10 +392,12 @@ public class GenerateTextView extends JPanel {
     }
 
     /**
-     * Applies a generation state change on the Swing thread. A successful run shows
-     * Done after its last queued token is visible. A failure immediately displays
-     * all text generated before the error, including tokens still waiting in the queue.
-     * A stopped run keeps only the text already visible when the update arrives.
+     * Applies a generation update on the Swing thread. Success shows Done after the
+     * last queued token is visible. Failure shows the error and all text received.
+     *
+     * <p>After a Stop click, the next final update shows Stopped and preserves
+     * the text visible at the click, even if the worker reported success or failure.
+     * A stopped update received directly also preserves the visible text.</p>
      *
      * @param status the generation status captured by the listener
      * @param text the full continuation at the time of the update
@@ -474,7 +479,10 @@ public class GenerateTextView extends JPanel {
         }
     }
 
-    /** Enables actions according to the displayed run and the connected controller. */
+    /**
+     * Enables Stop while the worker is generating or the timer is revealing queued
+     * tokens. Both buttons stay disabled while a stop request is pending.
+     */
     private void updateButtons() {
         boolean running = latestStatus == GenerateTextStatus.RUNNING
                 || (latestStatus == GenerateTextStatus.DONE && !pendingTokens.isEmpty());

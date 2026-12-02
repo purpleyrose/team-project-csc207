@@ -112,7 +112,8 @@ public class AppBuilder {
     /**
      * Adds the Generate Text use case and connects it to the Generate Text view.
      *
-     * @param modelSource provides the active model for each generation request
+     * @param modelSource looks up the active model for each request and returns an empty
+     *                    optional when no model is available
      * @return this builder
      * @throws IllegalStateException if {@link #addGenerateTextView()} has not been called
      */
