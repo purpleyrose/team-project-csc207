@@ -56,6 +56,8 @@ public class GenerateTextView extends JPanel {
     private final JTextField writeSpeedField = Theme.field(Integer.toString(DEFAULT_WRITE_SPEED));
     /** Starts generation when a controller is connected and the form is ready. */
     private final FlatButton generateButton = new FlatButton("Generate", true);
+    /** Stops the worker or the remaining display of a completed request. */
+    private final FlatButton stopButton = new FlatButton("Stop", false);
 
     /** Human-readable generation status in the output header. */
     private final JLabel statusLabel = new JLabel();
@@ -78,6 +80,8 @@ public class GenerateTextView extends JPanel {
     private int tokensPerTick = 1;
     /** Last run status received on the Swing thread. Done is displayed once the queue drains. */
     private GenerateTextStatus latestStatus;
+    /** True from a Stop click until the worker's final update reaches the Swing thread. */
+    private boolean waitingForStop;
 
     /** Creates a standalone preview with its own view model and a disabled Generate button. */
     public GenerateTextView() {
@@ -118,16 +122,18 @@ public class GenerateTextView extends JPanel {
         renderStatus(latestStatus);
         showError(state.getErrorMessage());
         viewModel.addListener(this::stateChanged);
+
+        stopButton.addActionListener(e -> onStop());
     }
 
     /**
-     * Connects the Generate button to the use case.
+     * Connects the Generate and Stop buttons to the use case.
      *
-     * @param controller the controller the button calls, or {@code null} to disconnect it
+     * @param controller the controller the buttons call, or {@code null} to disconnect it
      */
     public void setGenerateTextController(GenerateTextController controller) {
         this.controller = controller;
-        generateButton.setEnabled(controller != null && promptArea.isEditable());
+        updateButtons();
     }
 
     /**
@@ -197,7 +203,11 @@ public class GenerateTextView extends JPanel {
         controls.setOpaque(false);
         controls.add(settings, BorderLayout.NORTH);
         controls.add(labeledField("Write speed (tokens per second)", writeSpeedField), BorderLayout.CENTER);
-        controls.add(generateButton, BorderLayout.SOUTH);
+        JPanel buttons = new JPanel(new GridLayout(1, 2, 12, 0));
+        buttons.setOpaque(false);
+        buttons.add(stopButton);
+        buttons.add(generateButton);
+        controls.add(buttons, BorderLayout.SOUTH);
         return controls;
     }
 
@@ -272,7 +282,7 @@ public class GenerateTextView extends JPanel {
         writeTimer.setInitialDelay(delay);
 
         GenerateTextState state = viewModel.getState();
-        String previousOutput = state.getGeneratedText();
+        String previousOutput = outputArea.getText();
         state.startGeneration();
         viewModel.fireStateChange();
         if (!controller.execute(promptArea.getText(), maxTokens, temperature)) {
@@ -281,6 +291,25 @@ public class GenerateTextView extends JPanel {
             state.failGeneration("The previous request is still finishing. Try again.");
             viewModel.fireStateChange();
         }
+    }
+
+    /**
+     * Freezes the visible text and discards tokens waiting for display.
+     * If the worker has finished, the form is ready immediately. Otherwise it
+     * becomes ready when the worker reports its final update.
+     */
+    private void onStop() {
+        if (latestStatus == GenerateTextStatus.DONE) {
+            applyState(GenerateTextStatus.STOPPED, "", "");
+            return;
+        }
+
+        waitingForStop = true;
+        writeTimer.stop();
+        pendingTokens.clear();
+        updateButtons();
+        setStatusPill("Stopping", Theme.INK, Theme.BACKGROUND);
+        controller.stop();
     }
 
     /**
@@ -350,6 +379,9 @@ public class GenerateTextView extends JPanel {
      * @param token the text of one token, including any spaces or line breaks
      */
     private void queueToken(String token) {
+        if (waitingForStop) {
+            return;
+        }
         pendingTokens.addLast(token);
         if (!writeTimer.isRunning()) {
             writeTimer.start();
@@ -367,6 +399,14 @@ public class GenerateTextView extends JPanel {
      * @param error the message to display for a failed request
      */
     private void applyState(GenerateTextStatus status, String text, String error) {
+        if (waitingForStop) {
+            if (status == GenerateTextStatus.RUNNING) {
+                return;
+            }
+            waitingForStop = false;
+            status = GenerateTextStatus.STOPPED;
+            error = "";
+        }
         latestStatus = status;
         if (status == GenerateTextStatus.DONE) {
             if (pendingTokens.isEmpty()) {
@@ -415,7 +455,7 @@ public class GenerateTextView extends JPanel {
         maxTokensField.setEnabled(editable);
         temperatureField.setEnabled(editable);
         writeSpeedField.setEnabled(editable);
-        generateButton.setEnabled(editable && controller != null);
+        updateButtons();
         switch (status) {
             case RUNNING:
                 setStatusPill("Running", Theme.ACCENT, Theme.ACCENT_SOFT);
@@ -432,6 +472,15 @@ public class GenerateTextView extends JPanel {
             default:
                 setStatusPill("Idle", Theme.MUTED, Theme.BACKGROUND);
         }
+    }
+
+    /** Enables actions according to the displayed run and the connected controller. */
+    private void updateButtons() {
+        boolean running = latestStatus == GenerateTextStatus.RUNNING
+                || (latestStatus == GenerateTextStatus.DONE && !pendingTokens.isEmpty());
+
+        generateButton.setEnabled(controller != null && !running);
+        stopButton.setEnabled(controller != null && running && !waitingForStop);
     }
 
     /**
