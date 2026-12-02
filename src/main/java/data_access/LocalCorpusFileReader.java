@@ -9,28 +9,26 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Read local text files for the Local Corpus use case.
+ * Reads local files for the Load Corpus use case.
  */
 public class LocalCorpusFileReader implements CorpusFileReader {
-
     @Override
     public String readFile(Path path) throws IOException {
         return Files.readString(path);
     }
 
     /**
-     * Read the files in given order and insert a new line between their contents.
+     * Reads the selected files in order with a newline between their contents.
      *
      * @param paths the paths of the selected files
      * @return the combined text
      * @throws IOException if any selected file cannot be read
      */
-    public String readFiles(List<Path> paths) throws IOException{
+    public String readFiles(List<Path> paths) throws IOException {
         List<String> fileTexts = new ArrayList<>();
 
-        for(Path path : paths){
-            String text = Files.readString(path);
-            fileTexts.add(text);
+        for (Path path : paths) {
+            fileTexts.add(readFile(path));
         }
 
         return String.join("\n", fileTexts);

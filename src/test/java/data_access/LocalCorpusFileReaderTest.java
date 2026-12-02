@@ -34,6 +34,7 @@ public class LocalCorpusFileReaderTest {
     }
 
     /**
+<<<<<<< HEAD
      * Checks that reader trows an exception when a file is missing
      */
     @Test
@@ -43,6 +44,15 @@ public class LocalCorpusFileReaderTest {
 
         assertThrows(IOException.class,
                 ()->reader.readFiles(List.of(missingFile)));
+=======
+     * Checks that a missing file cause a IOException
+     */
+    @Test
+    void throwsExceptionWhenFileIsMissing(){
+        Path missingFile = Paths.get("src/test/resources/does_not-exist.txt");
+        LocalCorpusFileReader reader = new LocalCorpusFileReader();
+        assertThrows(IOException.class, () -> reader.readFiles(List.of(missingFile)));
+>>>>>>> origin/main
     }
 
 }
