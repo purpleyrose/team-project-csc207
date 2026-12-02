@@ -40,6 +40,16 @@ public class GenerateTextController {
     }
 
     /**
+     * Asks the current generation worker to stop by interrupting its thread.
+     * Does nothing if no run is in progress.
+     */
+    public synchronized void stop() {
+        if (generationThread != null && generationThread.isAlive()) {
+            generationThread.interrupt();
+        }
+    }
+
+    /**
      * Waits for the current generation request to finish. Used by controller tests.
      *
      * @throws InterruptedException if the waiting thread is interrupted

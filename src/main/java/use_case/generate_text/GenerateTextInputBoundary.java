@@ -8,8 +8,8 @@ public interface GenerateTextInputBoundary {
      * Starts a generation request. Generated text, completion, and failures are
      * reported through {@link GenerateTextOutputBoundary}.
      * <p>
-     * The final callback is either {@code prepareSuccessView()} or {@code prepareFailureView(message)},
-     * exactly one per request.
+     * Each request ends with exactly one call to {@code prepareSuccessView()},
+     * {@code prepareFailureView(message)}, or {@code prepareStoppedView()}.
      * <p>
      * If the model is missing or the settings are invalid, {@code prepareFailureView(message)}
      * will be the only callback.

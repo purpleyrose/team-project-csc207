@@ -75,6 +75,29 @@ class GenerateTextInteractorTest {
         assertArrayEquals(new int[]{0}, model.contexts.get(1));
     }
 
+    @Test
+    void stopAfterFirstTokenEndsGeneration() throws InterruptedException {
+        PredictableModel model = new PredictableModel(2, 1);
+        presenter = new RecordingPresenter() {
+            @Override
+            public void prepareProgressView(String text) {
+                super.prepareProgressView(text);
+                if (progress.size() == 1) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+        };
+
+        Thread worker = new Thread(() ->
+                executeWith(model, new GenerateTextInputData("Hello", 3, 1f)));
+        worker.start();
+        worker.join();
+
+        assertEquals(List.of("progress", "stopped"), presenter.callOrder);
+        assertEquals(List.of(" thee"), presenter.progress);
+        assertEquals(1, model.contexts.size());
+    }
+
     // --- Model and sampler failures ---
 
     @Test
@@ -263,6 +286,11 @@ class GenerateTextInteractorTest {
         public void prepareFailureView(String message) {
             failures.add(message);
             callOrder.add("failure");
+        }
+
+        @Override
+        public void prepareStoppedView() {
+            callOrder.add("stopped");
         }
     }
 }

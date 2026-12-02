@@ -360,6 +360,7 @@ public class GenerateTextView extends JPanel {
      * Applies a generation state change on the Swing thread. A successful run shows
      * Done after its last queued token is visible. A failure immediately displays
      * all text generated before the error, including tokens still waiting in the queue.
+     * A stopped run keeps only the text already visible when the update arrives.
      *
      * @param status the generation status captured by the listener
      * @param text the full continuation at the time of the update
@@ -375,7 +376,9 @@ public class GenerateTextView extends JPanel {
         }
         writeTimer.stop();
         pendingTokens.clear();
-        outputArea.setText(text);
+        if (status != GenerateTextStatus.STOPPED) {
+            outputArea.setText(text);
+        }
         renderStatus(status);
         showError(error);
     }
@@ -419,6 +422,9 @@ public class GenerateTextView extends JPanel {
                 break;
             case DONE:
                 setStatusPill("Done", Theme.SUCCESS, Theme.SUCCESS_SOFT);
+                break;
+            case STOPPED:
+                setStatusPill("Stopped", Theme.INK, Theme.BACKGROUND);
                 break;
             case FAILED:
                 setStatusPill("Failed", Theme.DANGER, Theme.DANGER_SOFT);

@@ -25,4 +25,6 @@ public interface GenerateTextOutputBoundary {
      */
     void prepareFailureView(String message);
 
+    /** Signals that the generation request was stopped by the user. */
+    void prepareStoppedView();
 }

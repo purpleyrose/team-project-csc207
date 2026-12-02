@@ -48,21 +48,26 @@ public class GenerateTextInteractor implements GenerateTextInputBoundary{
      * @param inputData the prompt, maximum number of new tokens, and sampling temperature
      */
     @Override
-    public void execute(GenerateTextInputData inputData){
+    public void execute(GenerateTextInputData inputData) {
+        GenerationException failure = null;
         try {
-            validate(inputData);
-
-            ModelGeneration model = dataAccess.getActiveModel().orElseThrow(
-                    () -> new GenerationException("Train or load a model before generating text.")
-            );
-
-            generate(inputData, model);
-        } catch (GenerationException failure) {
-            presenter.prepareFailureView(failure.getMessage());
-            return;
+            if (!Thread.currentThread().isInterrupted()) {
+                validate(inputData);
+                ModelGeneration model = dataAccess.getActiveModel().orElseThrow(
+                        () -> new GenerationException("Train or load a model before generating text."));
+                generate(inputData, model);
+            }
+        } catch (GenerationException exception) {
+            failure = exception;
         }
 
-        presenter.prepareSuccessView();
+        if (Thread.interrupted()) {
+            presenter.prepareStoppedView();
+        } else if (failure != null) {
+            presenter.prepareFailureView(failure.getMessage());
+        } else {
+            presenter.prepareSuccessView();
+        }
     }
 
     /**
@@ -120,6 +125,9 @@ public class GenerateTextInteractor implements GenerateTextInputBoundary{
         int[] context = Arrays.copyOfRange(promptTokens, start, promptTokens.length);
 
         for (int generated = 0; generated < inputData.getMaxTokens(); generated++) {
+            if (Thread.currentThread().isInterrupted()) {
+                return;
+            }
             int nextToken;
             String text;
             try{
@@ -129,7 +137,9 @@ public class GenerateTextInteractor implements GenerateTextInputBoundary{
             } catch (RuntimeException failure) {
                 throw new GenerationException("The model could not generate text.");
             }
-
+            if (Thread.currentThread().isInterrupted()) {
+                return;
+            }
             presenter.prepareProgressView(text);
             context = appendToContext(context, nextToken, contextLength);
         }

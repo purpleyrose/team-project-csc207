@@ -37,4 +37,10 @@ public class GenerateTextPresenter implements GenerateTextOutputBoundary {
         viewModel.getState().failGeneration(message);
         viewModel.fireStateChange();
     }
+
+    @Override
+    public void prepareStoppedView() {
+        viewModel.getState().stopGeneration();
+        viewModel.fireStateChange();
+    }
 }

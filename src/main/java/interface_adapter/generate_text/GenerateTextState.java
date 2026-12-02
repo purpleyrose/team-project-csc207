@@ -67,4 +67,9 @@ public class GenerateTextState {
         errorMessage = message;
         status = GenerateTextStatus.FAILED;
     }
+
+    /** Marks the request as stopped and preserves the generated text. */
+    public void stopGeneration() {
+        status = GenerateTextStatus.STOPPED;
+    }
 }

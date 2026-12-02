@@ -69,4 +69,24 @@ class GenerateTextControllerTest {
         controller.awaitCompletion();
         assertEquals(List.of("First", "Next"), prompts);
     }
+
+    @Test
+    void stopInterruptsTheActiveGenerationThread() throws InterruptedException {
+        Object gate = new Object();
+        List<Boolean> interrupted = new ArrayList<>();
+
+        GenerateTextController controller = new GenerateTextController(request -> {
+            synchronized (gate) {
+                interrupted.add(Thread.currentThread().isInterrupted());
+            }
+        });
+
+        synchronized (gate) {
+            controller.execute("Hello", 5, 1f);
+            controller.stop();
+        }
+        controller.awaitCompletion();
+
+        assertEquals(List.of(true), interrupted);
+    }
 }

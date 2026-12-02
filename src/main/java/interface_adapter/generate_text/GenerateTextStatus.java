@@ -13,4 +13,7 @@ public enum GenerateTextStatus {
 
     /** Generation ended with an error. */
     FAILED,
+
+    /** Generation was stopped by the user. */
+    STOPPED,
 }
