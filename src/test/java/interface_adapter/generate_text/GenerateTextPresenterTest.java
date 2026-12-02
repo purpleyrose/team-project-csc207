@@ -17,7 +17,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class GenerateTextPresenterTest {
 
     private GenerateTextPresenter presenter;
-    private GenerateTextState state;
     private final List<String> displayedText = new ArrayList<>();
     private final List<GenerateTextStatus> statuses = new ArrayList<>();
     private final List<String> errorMessages = new ArrayList<>();
@@ -26,7 +25,7 @@ class GenerateTextPresenterTest {
     void setUp() {
         GenerateTextViewModel viewModel = new GenerateTextViewModel();
         presenter = new GenerateTextPresenter(viewModel);
-        state = viewModel.getState();
+        GenerateTextState state = viewModel.getState();
 
         viewModel.addListener(() -> {
             displayedText.add(state.getGeneratedText());
@@ -104,7 +103,6 @@ class GenerateTextPresenterTest {
         presenter.prepareProgressView("Previous output");
         presenter.prepareSuccessView();
 
-        state.startGeneration();
         presenter.prepareFailureView("Enter a prompt before generating text.");
 
         assertEquals(List.of("Previous output", "Previous output", ""), displayedText);
