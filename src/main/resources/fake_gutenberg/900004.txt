@@ -1,0 +1,17 @@
+The Project Gutenberg EBook of PARADISE LOST (FAKE OFFLINE FIXTURE)
+Author information in this fixture is illustrative.
+Do not redistribute as an authentic Gutenberg edition.
+
+*** START OF THE PROJECT GUTENBERG EBOOK PARADISE LOST ***
+
+The distant garden rested beneath a changing sky.
+A traveller examined the paths and wondered what courage meant when choices were uncertain.
+Each hill seemed familiar, yet none led to the home he remembered.
+The story continues beyond this small fictional exercise.
+
+This paragraph was written solely to test the text import system.
+
+*** END OF THE PROJECT GUTENBERG EBOOK PARADISE LOST ***
+
+Mock licence/footer for exercising the cleaner.
+This is a local test fixture and not a Project Gutenberg download.

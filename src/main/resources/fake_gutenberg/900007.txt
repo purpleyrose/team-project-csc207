@@ -1,0 +1,17 @@
+The Project Gutenberg EBook of PRIDE AND PREJUDICE (FAKE OFFLINE FIXTURE)
+Author information in this fixture is illustrative.
+Do not redistribute as an authentic Gutenberg edition.
+
+*** START OF THE PROJECT GUTENBERG EBOOK PRIDE AND PREJUDICE ***
+
+A carriage stopped outside a quiet country house.
+Inside, several guests debated the merits of an upcoming dance.
+One visitor preferred to study the garden, while another asked about the library.
+The evening promised more conversation than anyone had expected.
+
+This text is invented for testing and is not Austen's writing.
+
+*** END OF THE PROJECT GUTENBERG EBOOK PRIDE AND PREJUDICE ***
+
+Mock licence/footer for exercising the cleaner.
+This is a local test fixture and not a Project Gutenberg download.
