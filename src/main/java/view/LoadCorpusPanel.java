@@ -41,5 +41,7 @@ public class LoadCorpusPanel extends JPanel{
                 messageLable.setText(viewModel.getMessage());
             }
         });
+        add(loadButton);
+        add(messageLable);
     }
 }
