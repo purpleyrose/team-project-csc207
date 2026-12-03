@@ -2,47 +2,39 @@ package entities;
 
 import java.util.List;
 
-/**
- * Holds the text sources that make up a training model.
- */
 public class Corpus {
-    private final List<Corpus> sources;
+    private final List<CorpusSource> sources;
     private final int minimumLength;
 
-    public Corpus(List<Corpus> sources){
+    public Corpus(List<CorpusSource> sources){
         this(sources, 1);
     }
 
-    public Corpus(List<Corpus> sources, int minimumLength){
+    public Corpus(List<CorpusSource> sources, int minimumLength){
         this.sources = List.copyOf(sources);
         this.minimumLength = minimumLength;
     }
 
-    public List<Corpus> getSource(){
+    public List<CorpusSource> getSources(){
         return sources;
     }
 
-    /**
-     * Combines source texts in order with a new line between them.
-     */
     public String getFullText(){
         String fullText = "";
         boolean firstFile = true;
 
-        for(CourpusSource source : sources){
+        for (CorpusSource source : sources){
             if(!firstFile){
-                fullText += "/n";
+                fullText += "\n";
             }
-
             fullText += source.getText();
             firstFile = false;
         }
-
         return fullText;
     }
 
     public int size(){
-        return getSource().length();
+        return getFullText().length();
     }
 
     public boolean isLargeEnoughToTrain(){

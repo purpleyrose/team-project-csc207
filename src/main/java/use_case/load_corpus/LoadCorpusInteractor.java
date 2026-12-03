@@ -1,6 +1,7 @@
 package use_case.load_corpus;
 
 import entities.Corpus;
+import entities.CorpusSource;
 import entities.SourceType;
 
 import java.io.IOException;
@@ -28,22 +29,23 @@ public class LoadCorpusInteractor implements LoadCorpusInputBoundary {
      * Loads the selected files and reports the result
      * @param inputData the paths of the selected files
      */
+    @Override
     public void execute(LoadCorpusInputData inputData){
         List<Path> paths = inputData.getPaths();
 
         if(paths.isEmpty()){
-            presenter.prepareFailView("Select at least one text files.");
+            presenter.prepareFailView("Select at least one text file.");
             return;
         }
 
-        List<Corpus> sources = new ArrayList<>();
+        List<CorpusSource> sources = new ArrayList<>();
 
         for(Path path : paths){
             String fileName = path.getFileName().toString();
 
             try{
                 String text = reader.readFile(path);
-                sources.add(new Corpus(fileName, SourceType.LOCAL_FILE, text));
+                sources.add(new CorpusSource(fileName, SourceType.LOCAL_FILE, text));
             } catch(IOException exception){
                 presenter.prepareFailView("Could not read " + fileName + ".");
                 return;
