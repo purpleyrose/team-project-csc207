@@ -5,14 +5,13 @@ package use_case.generate_text;
  */
 public interface GenerateTextInputBoundary {
     /**
-     * Starts a generation request. Generated text, completion, and failures are
-     * reported through {@link GenerateTextOutputBoundary}.
-     * <p>
-     * The final callback is either {@code prepareSuccessView()} or {@code prepareFailureView(message)},
-     * exactly one per request.
-     * <p>
-     * If the model is missing or the settings are invalid, {@code prepareFailureView(message)}
-     * will be the only callback.
+     * Runs one request on the calling thread and reports each decoded piece
+     * through {@link GenerateTextOutputBoundary#prepareProgressView(String)}.
+     *
+     * <p>The final callback reports success, failure or a stop. Invalid settings
+     * or a missing model produce a failure before the first progress update.
+     * An interrupt observed when the final outcome is chosen takes precedence
+     * and produces {@link GenerateTextOutputBoundary#prepareStoppedView()}.</p>
      *
      * @param inputData the prompt, maximum number of new tokens, and temperature
      */

@@ -26,7 +26,7 @@ public class GenerateTextInteractor implements GenerateTextInputBoundary{
      * Creates the interactor with its model source, presenter, and token sampler.
      *
      * @param dataAccess provides the active model for each request
-     * @param presenter receives generated text, completion, and failure messages
+     * @param presenter receives decoded pieces and the final outcome of the request
      * @param sampler selects each new token from the model's scores
      */
     public GenerateTextInteractor(GenerateTextDataAccessInterface dataAccess,
@@ -38,31 +38,36 @@ public class GenerateTextInteractor implements GenerateTextInputBoundary{
     }
 
     /**
-     * Executes the interactor with the given input data.
-     * Validates the request, looks up the active model once, and streams its continuation.
+     * Validates the request, looks up the active model once and streams its continuation.
      *
-     * <p>Invalid settings or a missing model produce a single failure callback before
-     * any text is sent. If generation fails after some text has been sent, the failure
-     * callback ends the stream. Success is reported after the last decoded token.</p>
+     * <p>The worker checks for interruption before each prediction and again before
+     * publishing its decoded token. When choosing the final callback, it consumes
+     * a pending interrupt and reports a stop. Otherwise it reports the generation
+     * failure, if one occurred, or success after the last token.</p>
      *
      * @param inputData the prompt, maximum number of new tokens, and sampling temperature
      */
     @Override
-    public void execute(GenerateTextInputData inputData){
+    public void execute(GenerateTextInputData inputData) {
+        GenerationException failure = null;
         try {
-            validate(inputData);
-
-            ModelGeneration model = dataAccess.getActiveModel().orElseThrow(
-                    () -> new GenerationException("Train or load a model before generating text.")
-            );
-
-            generate(inputData, model);
-        } catch (GenerationException failure) {
-            presenter.prepareFailureView(failure.getMessage());
-            return;
+            if (!Thread.currentThread().isInterrupted()) {
+                validate(inputData);
+                ModelGeneration model = dataAccess.getActiveModel().orElseThrow(
+                        () -> new GenerationException("Train or load a model before generating text."));
+                generate(inputData, model);
+            }
+        } catch (GenerationException exception) {
+            failure = exception;
         }
 
-        presenter.prepareSuccessView();
+        if (Thread.interrupted()) {
+            presenter.prepareStoppedView();
+        } else if (failure != null) {
+            presenter.prepareFailureView(failure.getMessage());
+        } else {
+            presenter.prepareSuccessView();
+        }
     }
 
     /**
@@ -120,6 +125,9 @@ public class GenerateTextInteractor implements GenerateTextInputBoundary{
         int[] context = Arrays.copyOfRange(promptTokens, start, promptTokens.length);
 
         for (int generated = 0; generated < inputData.getMaxTokens(); generated++) {
+            if (Thread.currentThread().isInterrupted()) {
+                return;
+            }
             int nextToken;
             String text;
             try{
@@ -129,7 +137,9 @@ public class GenerateTextInteractor implements GenerateTextInputBoundary{
             } catch (RuntimeException failure) {
                 throw new GenerationException("The model could not generate text.");
             }
-
+            if (Thread.currentThread().isInterrupted()) {
+                return;
+            }
             presenter.prepareProgressView(text);
             context = appendToContext(context, nextToken, contextLength);
         }

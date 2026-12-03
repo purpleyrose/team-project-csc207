@@ -1,13 +1,21 @@
 package interface_adapter.generate_text;
 
 /**
- * Holds the generated text, status, and error message shown on the Generate screen.
- * A new instance starts idle with empty output.
+ * Holds the decoded text, status and error message for a generation request.
+ * The continuation includes every piece received, even while the view is
+ * displaying earlier tokens at the selected write speed.
  */
 public class GenerateTextState {
+    /** Decoded pieces in the order received for this request. */
     private final StringBuilder generatedText = new StringBuilder();
+    /** Current phase of the generation request. */
     private GenerateTextStatus status = GenerateTextStatus.IDLE;
+    /** Explanation of the most recent failure, cleared when a new request starts. */
     private String errorMessage = "";
+
+    /** Creates an idle state with empty output and an empty error message. */
+    public GenerateTextState() {
+    }
 
     /**
      * Returns the decoded pieces joined in the order they arrived.
@@ -66,5 +74,10 @@ public class GenerateTextState {
     public void failGeneration(String message) {
         errorMessage = message;
         status = GenerateTextStatus.FAILED;
+    }
+
+    /** Marks the request as stopped and preserves the generated text. */
+    public void stopGeneration() {
+        status = GenerateTextStatus.STOPPED;
     }
 }
