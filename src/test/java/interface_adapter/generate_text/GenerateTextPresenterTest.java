@@ -57,6 +57,16 @@ class GenerateTextPresenterTest {
         assertEquals(List.of("Café", "Café\n\t", "Café\n\t雪"), displayedText);
     }
 
+    @Test
+    void stopKeepsPartialTextAndNotifiesListeners() {
+        presenter.prepareProgressView("To be");
+        presenter.prepareStoppedView();
+
+        assertEquals(List.of("To be", "To be"), displayedText);
+        assertEquals(List.of(GenerateTextStatus.RUNNING, GenerateTextStatus.STOPPED), statuses);
+        assertEquals(List.of("", ""), errorMessages);
+    }
+
     // --- Failure ---
 
     @Test

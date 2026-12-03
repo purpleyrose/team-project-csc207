@@ -98,6 +98,56 @@ class GenerateTextInteractorTest {
         assertEquals(1, model.contexts.size());
     }
 
+    @Test
+    void alreadyInterruptedWorkerStopsBeforeModelLookup() throws InterruptedException {
+        GenerateTextInteractor interactor = new GenerateTextInteractor(
+                () -> fail("Stopped request looked up a model"), presenter, this::sample);
+
+        Thread worker = new Thread(() -> {
+            Thread.currentThread().interrupt();
+            interactor.execute(new GenerateTextInputData("Hello", 2, 1f));
+        });
+        worker.start();
+        worker.join();
+
+        assertEquals(List.of("stopped"), presenter.callOrder);
+    }
+
+    @Test
+    void interruptDuringDecodeDiscardsTheUnpublishedToken() throws InterruptedException {
+        PredictableModel model = new PredictableModel(2, 1) {
+            @Override
+            public String decode(int token) {
+                Thread.currentThread().interrupt();
+                return "unpublished";
+            }
+        };
+
+        Thread worker = new Thread(() ->
+                executeWith(model, new GenerateTextInputData("Hello", 2, 1f)));
+        worker.start();
+        worker.join();
+
+        assertEquals(List.of("stopped"), presenter.callOrder);
+        assertTrue(presenter.progress.isEmpty());
+        assertEquals(1, model.contexts.size());
+    }
+
+    @Test
+    void tokenizerFailureReportsAnErrorBeforeAnyPrediction() {
+        PredictableModel model = new PredictableModel(2) {
+            @Override
+            public int[] encode(String prompt) {
+                throw new IllegalStateException("Tokenizer unavailable");
+            }
+        };
+
+        executeWith(model, new GenerateTextInputData("Hello", 2, 1f));
+
+        assertOnlyFailureAbout("model");
+        assertTrue(model.contexts.isEmpty());
+    }
+
     // --- Model and sampler failures ---
 
     @Test

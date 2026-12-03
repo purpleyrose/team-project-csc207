@@ -7,6 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Unit tests for {@link GenerateTextController}.
@@ -38,9 +40,8 @@ class GenerateTextControllerTest {
         Thread callingThread = Thread.currentThread();
         List<Boolean> ranInBackground = new ArrayList<>();
 
-        GenerateTextController controller = new GenerateTextController(request -> {
-            ranInBackground.add(Thread.currentThread() != callingThread);
-        });
+        GenerateTextController controller = new GenerateTextController(
+                request -> ranInBackground.add(Thread.currentThread() != callingThread));
 
         controller.execute("Hello", 12, 0.75f);
         controller.awaitCompletion();
@@ -61,12 +62,12 @@ class GenerateTextControllerTest {
 
         // Hold the gate so the first worker is still running during the second call.
         synchronized (gate) {
-            assertEquals(true, controller.execute("First", 1, 1f));
-            assertEquals(false, controller.execute("Duplicate", 1, 1f));
+            assertTrue(controller.execute("First", 1, 1f));
+            assertFalse(controller.execute("Duplicate", 1, 1f));
         }
         controller.awaitCompletion();
 
-        assertEquals(true, controller.execute("Next", 1, 1f));
+        assertTrue(controller.execute("Next", 1, 1f));
         controller.awaitCompletion();
         assertEquals(List.of("First", "Next"), prompts);
     }
@@ -89,5 +90,24 @@ class GenerateTextControllerTest {
         controller.awaitCompletion();
 
         assertEquals(List.of(true), interrupted);
+    }
+
+    @Test
+    void stopBeforeFirstRequestAndAfterCompletionAllowsAnotherRun() throws InterruptedException {
+        List<String> prompts = new ArrayList<>();
+        GenerateTextController controller =
+                new GenerateTextController(request -> prompts.add(request.getPrompt()));
+
+        controller.stop();
+        controller.awaitCompletion();
+
+        assertTrue(controller.execute("First", 1, 1f));
+        controller.awaitCompletion();
+        controller.stop();
+
+        assertTrue(controller.execute("Next", 1, 1f));
+        controller.awaitCompletion();
+
+        assertEquals(List.of("First", "Next"), prompts);
     }
 }
