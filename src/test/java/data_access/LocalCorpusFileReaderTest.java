@@ -1,7 +1,6 @@
 package data_access;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -34,25 +33,15 @@ public class LocalCorpusFileReaderTest {
     }
 
     /**
-<<<<<<< HEAD
-     * Checks that reader trows an exception when a file is missing
+     * Checks that the reader throws an exception when a file is missing.
      */
     @Test
-    void throwsExceptionWhenFileIsMissing(){
-        Path missingFile = Paths.get("src/test/reources/does-not-exist.txt");
+    void throwsExceptionWhenFileIsMissing() {
+        Path missingFile = Paths.get("src/test/resources/does-not-exist.txt");
         LocalCorpusFileReader reader = new LocalCorpusFileReader();
 
         assertThrows(IOException.class,
-                ()->reader.readFiles(List.of(missingFile)));
-=======
-     * Checks that a missing file cause a IOException
-     */
-    @Test
-    void throwsExceptionWhenFileIsMissing(){
-        Path missingFile = Paths.get("src/test/resources/does_not-exist.txt");
-        LocalCorpusFileReader reader = new LocalCorpusFileReader();
-        assertThrows(IOException.class, () -> reader.readFiles(List.of(missingFile)));
->>>>>>> origin/main
+                () -> reader.readFiles(List.of(missingFile)));
     }
 
 }

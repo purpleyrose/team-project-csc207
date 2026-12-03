@@ -27,7 +27,7 @@ public class LoadCorpusInteractorTest {
     void savesCorpusWhenCombinedTextIsLongEnough(){
         interactor.execute(new LoadCorpusInputData(List.of(firstFile, secondFile)));
 
-        assertEquals("First source\nSecond corpus", store.getCorpus().getFullText());
+        assertEquals("First corpus\nSecond corpus", store.getCorpus().getFullText());
         assertEquals(2, presenter.outputData.getFileCount());
         assertEquals(26, presenter.outputData.getTextLength());
     }
@@ -40,24 +40,24 @@ public class LoadCorpusInteractorTest {
         interactor.execute(new LoadCorpusInputData(List.of(firstFile, secondFile)));
         Corpus previousCorpus = store.getCorpus();
 
-        interactor.execute(new LoadCorpusInputData(List.of(firstFile, missingFile)));
+        interactor.execute(new LoadCorpusInputData(List.of(firstFile)));
 
         assertEquals(previousCorpus, store.getCorpus());
         assertEquals("The corpus must contain nonblank text and be at least 20 characters long.", presenter.error);
     }
 
     /**
-     * Checks that a reading erro leaves the previou corpus in place.
+     * Checks that a read error leaves the previous corpus in place.
      */
     @Test
-    void keepsMissingCorpusWhenAFileCannotBeRead(){
+    void keepsPreviousCorpusWhenAFileCannotBeRead(){
         interactor.execute(new LoadCorpusInputData(List.of(firstFile, secondFile)));
         Corpus previousCorpus = store.getCorpus();
 
-        interactor.execute(new LoadCorpusInputData(List.of(firstFile)));
+        interactor.execute(new LoadCorpusInputData(List.of(firstFile, missingFile)));
 
         assertEquals(previousCorpus, store.getCorpus());
-        assertEquals("Could not read missing.txt", presenter.error);
+        assertEquals("Could not read missing.txt.", presenter.error);
     }
 
     private class FakeReader implements CorpusFileReader{
@@ -72,7 +72,7 @@ public class LoadCorpusInteractorTest {
                 return "Second corpus";
             }
 
-            throw new IOException("Fi;e could not be read.");
+            throw new IOException("File could not be read.");
         }
     }
 
