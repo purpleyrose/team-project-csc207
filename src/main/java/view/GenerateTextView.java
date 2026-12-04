@@ -4,6 +4,7 @@ import interface_adapter.generate_text.GenerateTextController;
 import interface_adapter.generate_text.GenerateTextState;
 import interface_adapter.generate_text.GenerateTextStatus;
 import interface_adapter.generate_text.GenerateTextViewModel;
+import use_case.export_text.GeneratedTextWriter;
 
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
@@ -20,6 +21,15 @@ import java.awt.Font;
 import java.awt.GridLayout;
 import java.util.ArrayDeque;
 import java.util.Deque;
+
+import javax.swing.JFileChooser;
+import javax.swing.JOptionPane;
+import javax.swing.filechooser.FileNameExtensionFilter;
+import java.awt.FlowLayout;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.Locale;
 
 /**
  * The Generate tab accepts a prompt, token limit and temperature. The write speed
@@ -60,6 +70,10 @@ public class GenerateTextView extends JPanel {
     /** Stops the worker or the remaining display of a completed request. */
     private final FlatButton stopButton = new FlatButton("Stop", false);
 
+    private final FlatButton saveOutputButton = new FlatButton("Save Output", false);
+    private final GeneratedTextWriter outputWriter;
+    private boolean savingOutput;
+
     /** Human-readable generation status in the output header. */
     private final JLabel statusLabel = new JLabel();
     /** Rounded background coloured for the displayed status. */
@@ -96,8 +110,14 @@ public class GenerateTextView extends JPanel {
      * @throws NullPointerException if the view model is null
      */
     public GenerateTextView(GenerateTextViewModel viewModel) {
+        this(viewModel, null);
+    }
+
+    /** Creates a Generate tab with the supplied writer for text export. */
+    public GenerateTextView(GenerateTextViewModel viewModel, GeneratedTextWriter outputWriter) {
         super(new BorderLayout(24, 0));
         this.viewModel = viewModel;
+        this.outputWriter = outputWriter;
         setBackground(Theme.BACKGROUND);
         setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
 
@@ -112,6 +132,11 @@ public class GenerateTextView extends JPanel {
         RoundedPanel output = card();
         output.add(buildOutputHeader(), BorderLayout.NORTH);
         output.add(textScroll(outputArea), BorderLayout.CENTER);
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.TRAILING, 0, 0));
+        footer.setOpaque(false);
+        footer.add(saveOutputButton);
+        output.add(footer, BorderLayout.SOUTH);
+        saveOutputButton.addActionListener(e -> onSaveOutput());
         add(output, BorderLayout.CENTER);
 
         generateButton.addActionListener(e -> onGenerate());
@@ -314,6 +339,53 @@ public class GenerateTextView extends JPanel {
         controller.stop();
     }
 
+    private void onSaveOutput() {
+        String displayedText = outputArea.getText();
+        Path destination = chooseOutputFile();
+        if (destination == null) {
+            return;
+        }
+
+        savingOutput = true;
+        updateButtons();
+        Thread.startVirtualThread(() -> {
+            try {
+                outputWriter.write(destination, displayedText);
+            } catch (IOException error) {
+                SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this,
+                        "Could not save " + destination.getFileName() + ".\n" + error.getMessage(),
+                        "Save Output", JOptionPane.ERROR_MESSAGE));
+            } finally {
+                SwingUtilities.invokeLater(() -> {
+                    savingOutput = false;
+                    updateButtons();
+                });
+            }
+        });
+    }
+
+    /** Returns the approved destination, or null if the user cancels. */
+    Path chooseOutputFile() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Save generated text");
+        chooser.setFileFilter(new FileNameExtensionFilter("Text files (*.txt)", "txt"));
+        chooser.setSelectedFile(new File("generated.txt"));
+        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return null;
+        }
+
+        File file = chooser.getSelectedFile();
+        if (!file.getName().toLowerCase(Locale.ROOT).endsWith(".txt")) {
+            file = new File(file.getParentFile(), file.getName() + ".txt");
+        }
+        if (file.exists() && JOptionPane.showConfirmDialog(this,
+                "Replace " + file.getName() + "?", "Save Output",
+                JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+            return null;
+        }
+        return file.toPath();
+    }
+
     /**
      * Reads a whole number after trimming surrounding whitespace.
      *
@@ -489,6 +561,8 @@ public class GenerateTextView extends JPanel {
 
         generateButton.setEnabled(controller != null && !running);
         stopButton.setEnabled(controller != null && running && !waitingForStop);
+        saveOutputButton.setEnabled(outputWriter != null && !running && !savingOutput
+                && outputArea.getDocument().getLength() > 0);
     }
 
     /**

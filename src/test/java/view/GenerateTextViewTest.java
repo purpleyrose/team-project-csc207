@@ -32,6 +32,11 @@ import static view.GenerateTextTestControls.requireControl;
 import static view.GenerateTextTestControls.requireLabel;
 import static view.GenerateTextTestControls.textAtStatus;
 
+import data_access.LocalGeneratedTextWriter;
+import org.junit.jupiter.api.io.TempDir;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
 /** Tests the Generate form, streamed output, and Stop behavior on the Swing event thread. */
 class GenerateTextViewTest {
 
@@ -340,5 +345,39 @@ class GenerateTextViewTest {
             assertEquals("", outputOf(view).getText());
             assertTrue(requireControl(view, JButton.class, "Generate").isEnabled());
         });
+    }
+
+    @Test
+    void savesOnlyTheTextVisibleWhenStopped(@TempDir Path directory) throws Exception {
+        Path destination = directory.resolve("continuation.txt");
+        CompletableFuture<Void> written = new CompletableFuture<>();
+
+        onEdt(() -> {
+            GenerateTextViewModel model = new GenerateTextViewModel();
+            GenerateTextPresenter presenter = new GenerateTextPresenter(model);
+            presenter.prepareProgressView(" First 🌙");
+
+            GenerateTextView view = new GenerateTextView(model, (path, text) -> {
+                new LocalGeneratedTextWriter().write(path, text);
+                written.complete(null);
+            }) {
+                @Override
+                Path chooseOutputFile() {
+                    return destination;
+                }
+            };
+
+            view.setGenerateTextController(new GenerateTextController(request -> { }));
+            presenter.prepareProgressView(" queued");
+            presenter.prepareSuccessView();
+
+            requireControl(view, JButton.class, "Stop").doClick(0);
+            assertEquals(" First 🌙 queued", model.getState().getGeneratedText());
+            requireControl(view, JButton.class, "Save Output").doClick(0);
+            return null;
+        });
+
+        written.get(5, TimeUnit.SECONDS);
+        assertEquals(" First 🌙", Files.readString(destination));
     }
 }

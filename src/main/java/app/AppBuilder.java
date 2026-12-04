@@ -21,6 +21,7 @@ import use_case.generate_text.GenerateTextInteractor;
 import use_case.generate_text.GenerateTextOutputBoundary;
 import use_case.generate_text.TemperatureTokenSampler;
 import view.GenerateTextView;
+import data_access.LocalGeneratedTextWriter;
 
 import javax.swing.JFrame;
 import javax.swing.JPanel;
@@ -88,7 +89,7 @@ public class AppBuilder {
      */
     public AppBuilder addGenerateTextView() {
         generateTextViewModel = new GenerateTextViewModel();
-        generateTextView = new GenerateTextView(generateTextViewModel);
+        generateTextView = new GenerateTextView(generateTextViewModel, new LocalGeneratedTextWriter());
         cardPanel.add(generateTextView, generateTextView.getViewName());
         return this;
     }
