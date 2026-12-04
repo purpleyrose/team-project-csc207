@@ -43,10 +43,14 @@ import java.util.Locale;
  * the text already visible, including when the worker has finished and the
  * display timer still has tokens to reveal.
  *
+ * <p>Save Output captures the continuation visible when the user clicks the button.
+ * A stopped or failed run can be saved if the output area contains text.</p>
+ *
  * <p>Construct and wire the panel on Swing's event dispatch thread. The presenter
  * updates the shared {@link GenerateTextViewModel} on the generation thread.
  * The view captures each update there and schedules widget changes on the event
- * dispatch thread.</p>
+ * dispatch thread. File writes run on a virtual thread and report their outcome
+ * on the event dispatch thread.</p>
  *
  * @serial exclude
  */
@@ -76,9 +80,13 @@ public class GenerateTextView extends JPanel {
     /** Stops the worker or the remaining display of a completed request. */
     private final FlatButton stopButton = new FlatButton("Stop", false);
 
+    /** Opens the destination chooser for the displayed continuation. */
     private final FlatButton saveOutputButton = new FlatButton("Save Output", false);
+    /** Writer for Save Output, or {@code null} when export is unavailable. */
     private final GeneratedTextWriter outputWriter;
+    /** True from the start of a file write until the Swing thread handles its outcome. */
     private boolean savingOutput;
+    /** Window whose close request is waiting for a save, or {@code null} if none is pending. */
     private JFrame closeAfterSave;
 
     /** Human-readable generation status in the output header. */
@@ -105,13 +113,14 @@ public class GenerateTextView extends JPanel {
     /** True while the view waits for the interrupted worker's final update. */
     private boolean waitingForStop;
 
-    /** Creates a standalone preview with its own view model and both action buttons disabled. */
+    /** Creates a standalone preview with its own view model and its action buttons disabled. */
     public GenerateTextView() {
         this(new GenerateTextViewModel());
     }
 
     /**
-     * Displays the view model's current output and status, then subscribes to future updates.
+     * Displays the view model's current output and status and subscribes to future updates.
+     * Save Output stays disabled for this constructor.
      *
      * @param viewModel the view model updated by the Generate Text presenter
      * @throws NullPointerException if the view model is null
@@ -120,7 +129,14 @@ public class GenerateTextView extends JPanel {
         this(viewModel, null);
     }
 
-    /** Creates a Generate tab with the supplied writer for text export. */
+    /**
+     * Displays the current output and status, subscribes to updates and connects Save Output
+     * to the supplied writer.
+     *
+     * @param viewModel the view model updated by the Generate Text presenter
+     * @param outputWriter the writer for the displayed text, or {@code null} to disable export
+     * @throws NullPointerException if the view model is null
+     */
     public GenerateTextView(GenerateTextViewModel viewModel, GeneratedTextWriter outputWriter) {
         super(new BorderLayout(24, 0));
         this.viewModel = viewModel;
@@ -169,6 +185,13 @@ public class GenerateTextView extends JPanel {
         updateButtons();
     }
 
+    /**
+     * Installs the window's close handler. A close request during a save waits for the
+     * write to finish. Success closes the window and failure leaves it open for a retry.
+     * At other times a close request disposes of the window immediately.
+     *
+     * @param frame the application window containing this view
+     */
     public void configureWindowClose(JFrame frame) {
         frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         frame.addWindowListener(new WindowAdapter() {
@@ -183,6 +206,7 @@ public class GenerateTextView extends JPanel {
         });
     }
 
+    /** Stops active generation or queued token display when the panel leaves the display hierarchy. */
     @Override
     public void removeNotify() {
         if (latestStatus == GenerateTextStatus.RUNNING || !pendingTokens.isEmpty()) {
@@ -244,7 +268,7 @@ public class GenerateTextView extends JPanel {
     }
 
     /**
-     * Arranges the token limit, temperature, write speed and both action buttons below the prompt.
+     * Arranges the token limit, temperature, write speed and the Generate and Stop buttons below the prompt.
      *
      * @return the settings panel for the prompt card
      */
@@ -350,9 +374,9 @@ public class GenerateTextView extends JPanel {
 
     /**
      * Freezes the visible text and discards tokens waiting for display.
-     * If the view has received the worker's success update, it shows Stopped
-     * immediately. Otherwise it requests an interrupt and shows Stopping until
-     * the worker's final update reaches the Swing thread.
+     * If the worker has reported success or the controller is disconnected, the
+     * view shows Stopped immediately. Otherwise it requests an interrupt and
+     * shows Stopping until the worker's final update reaches the Swing thread.
      */
     private void onStop() {
         if (latestStatus == GenerateTextStatus.DONE || controller == null) {
@@ -368,6 +392,10 @@ public class GenerateTextView extends JPanel {
         controller.stop();
     }
 
+    /**
+     * Captures the displayed text before opening the chooser. If the user selects
+     * a destination, starts the file write on a virtual thread.
+     */
     private void onSaveOutput() {
         String displayedText = outputArea.getText();
         ExportDestination destination = chooseOutputFile();
@@ -393,6 +421,12 @@ public class GenerateTextView extends JPanel {
         });
     }
 
+    /**
+     * Restores the buttons on the Swing thread and honours a pending close request
+     * if the write succeeded. A failed write leaves the output available for a retry.
+     *
+     * @param failure the message to display, or {@code null} when the write succeeded
+     */
     private void finishSave(String failure) {
         JFrame window = closeAfterSave;
         closeAfterSave = null;
@@ -405,11 +439,22 @@ public class GenerateTextView extends JPanel {
         }
     }
 
+    /**
+     * Shows the save failure in a dialog over the Generate tab.
+     *
+     * @param message the file name and any detail supplied by the writer
+     */
     void showSaveError(String message) {
         JOptionPane.showMessageDialog(this, message, "Save Output", JOptionPane.ERROR_MESSAGE);
     }
 
-    /** Returns the approved destination, or null if the user cancels. */
+    /**
+     * Prompts for a text file, appending {@code .txt} if the name does not already
+     * end with that extension in any letter case. If the resulting path exists,
+     * asks the user to confirm replacement.
+     *
+     * @return the selected destination, or {@code null} if the user cancels or declines replacement
+     */
     ExportDestination chooseOutputFile() {
         JFileChooser chooser = new JFileChooser();
         chooser.setDialogTitle("Save generated text");
@@ -598,8 +643,9 @@ public class GenerateTextView extends JPanel {
     }
 
     /**
-     * Enables Stop while the worker is generating or the timer is revealing queued
-     * tokens. Both buttons stay disabled while a stop request is pending.
+     * Enables Stop during generation or token display until a stop is requested.
+     * Once both finish, Generate is available with a controller and Save Output
+     * with a writer and nonempty output. Both stay disabled during a save.
      */
     private void updateButtons() {
         boolean running = latestStatus == GenerateTextStatus.RUNNING

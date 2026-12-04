@@ -6,11 +6,13 @@ import java.io.IOException;
 public interface GeneratedTextWriter {
 
     /**
-     * Writes the supplied text to the selected file in UTF-8.
+     * Writes the displayed text in UTF-8, preserving whitespace and line breaks.
+     * An existing file may be replaced only when the destination carries the user's approval.
      *
      * @param destination the selected file and whether the user approved replacing it
      * @param displayedText the exact contents of the generated text area
-     * @throws IOException if the file cannot be written
+     * @throws IOException if the path is already in use and replacement was not approved,
+     *                     or if the text cannot be saved
      */
     void write(ExportDestination destination, String displayedText) throws IOException;
 }

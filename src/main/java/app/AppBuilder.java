@@ -83,7 +83,7 @@ public class AppBuilder {
     }
 
     /**
-     * Adds the Generate Text screen.
+     * Adds the Generate Text screen with a {@link LocalGeneratedTextWriter} for UTF-8 exports.
      *
      * @return this builder
      */
@@ -152,7 +152,8 @@ public class AppBuilder {
     }
 
     /**
-     * Creates the window, showing the training view first.
+     * Creates the window, showing the training view first when present. If the Generate
+     * tab is present, it handles close requests while an export is in progress.
      *
      * @return the window, not yet visible
      */

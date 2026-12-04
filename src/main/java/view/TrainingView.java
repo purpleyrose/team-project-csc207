@@ -117,6 +117,7 @@ public class TrainingView extends JPanel implements TrainingViewModelListener {
         this.controller = trainModelController;
     }
 
+    /** Asks the controller to stop training when the panel leaves the display hierarchy. */
     @Override
     public void removeNotify() {
         onStop();

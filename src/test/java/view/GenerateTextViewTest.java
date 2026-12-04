@@ -38,7 +38,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/** Tests the Generate form, streamed output, and Stop behavior on the Swing event thread. */
+/** Tests the Generate form, streamed output and the text available to save after Stop. */
 class GenerateTextViewTest {
 
     @Test

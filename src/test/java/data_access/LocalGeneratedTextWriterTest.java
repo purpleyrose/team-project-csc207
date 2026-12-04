@@ -17,6 +17,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 
+/**
+ * Checks the UTF-8 contents of local exports and the files left in the destination
+ * directory after a failed write or a competing save.
+ */
 class LocalGeneratedTextWriterTest {
     @TempDir
     Path directory;

@@ -36,7 +36,7 @@ import static view.GenerateTextTestControls.requireControl;
 import static view.GenerateTextTestControls.requireLabel;
 import static view.GenerateTextTestControls.textAtStatus;
 
-/** Checks how the application and demo launchers wire Generate Text into the window. */
+/** Checks Generate Text wiring in both launchers and window closure during an active training run. */
 class GenerateTextAppTest {
 
     @Test
