@@ -13,5 +13,5 @@ public interface GeneratedTextWriter {
      * @param displayedText the exact contents of the generated text area
      * @throws IOException if the file cannot be written
      */
-    void write(Path destination, String displayedText) throws IOException;
+    void write(ExportDestination destination, String displayedText) throws IOException;
 }
