@@ -1,0 +1,17 @@
+The Project Gutenberg EBook of HAMLET (FAKE OFFLINE FIXTURE)
+Author information in this fixture is illustrative.
+Do not redistribute as an authentic Gutenberg edition.
+
+*** START OF THE PROJECT GUTENBERG EBOOK HAMLET ***
+
+At the old stone gate a sentry listened for footsteps.
+The air was cold, and the castle clocks appeared to disagree.
+A scholar carried a lantern to the courtyard and asked who had been seen.
+No one could answer before the morning watch began.
+
+This is synthetic sample prose, not a reproduction of Shakespeare.
+
+*** END OF THE PROJECT GUTENBERG EBOOK HAMLET ***
+
+Mock licence/footer for exercising the cleaner.
+This is a local test fixture and not a Project Gutenberg download.

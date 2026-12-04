@@ -1,0 +1,18 @@
+The Project Gutenberg EBook of ROMEO AND JULIET (FAKE OFFLINE FIXTURE)
+Author information in this fixture is illustrative.
+Do not redistribute as an authentic Gutenberg edition.
+
+*** START OF THE PROJECT GUTENBERG EBOOK ROMEO AND JULIET ***
+
+An early bell sounded across Verona, where two young neighbours
+watched the morning streets from opposite balconies.
+A messenger arrived with a folded paper, but the ink had run in the rain.
+Neither family knew that a simple invitation would change the season.
+
+This is a deliberately invented passage for an offline software test.
+It is not Shakespeare's text and must not be presented as a Gutenberg transcription.
+
+*** END OF THE PROJECT GUTENBERG EBOOK ROMEO AND JULIET ***
+
+Mock licence/footer for exercising the cleaner.
+This is a local test fixture and not a Project Gutenberg download.

@@ -1,0 +1,17 @@
+The Project Gutenberg EBook of GULLIVER'S TRAVELS (FAKE OFFLINE FIXTURE)
+Author information in this fixture is illustrative.
+Do not redistribute as an authentic Gutenberg edition.
+
+*** START OF THE PROJECT GUTENBERG EBOOK GULLIVER'S TRAVELS ***
+
+The captain studied the unfamiliar coastline from his small boat.
+On shore he found carefully measured houses and a harbour with no visible ships.
+The inhabitants spoke softly and kept their records in tall blue ledgers.
+A local guide offered to explain the customs over supper.
+
+This is fabricated example text, not Swift's novel.
+
+*** END OF THE PROJECT GUTENBERG EBOOK GULLIVER'S TRAVELS ***
+
+Mock licence/footer for exercising the cleaner.
+This is a local test fixture and not a Project Gutenberg download.
