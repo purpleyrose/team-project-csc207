@@ -15,6 +15,7 @@ import javax.swing.JToggleButton;
 import javax.swing.SwingUtilities;
 import java.awt.Frame;
 import java.awt.GraphicsEnvironment;
+import java.awt.event.WindowEvent;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -63,10 +64,36 @@ class GenerateTextAppTest {
                 requireLabel(frame, heading);
                 assertNull(findControl(frame, JToggleButton.class, "Train"));
                 assertNull(findControl(frame, JToggleButton.class, "Generate"));
+                assertEquals(training ? JFrame.DISPOSE_ON_CLOSE : JFrame.DO_NOTHING_ON_CLOSE,
+                        frame.getDefaultCloseOperation());
+                frame.dispatchEvent(new WindowEvent(frame, WindowEvent.WINDOW_CLOSING));
+                assertFalse(frame.isDisplayable());
             } finally {
                 frame.dispose();
             }
         });
+    }
+
+    @Test
+    void closingWhileTrainingInterruptsTheWorker() throws Exception {
+        assumeFalse(GraphicsEnvironment.isHeadless(), "Requires a Swing display");
+        JFrame frame = onEdt(() -> new AppBuilder().addTrainingView().addTrainModelUseCase().build());
+        CompletableFuture<Void> stopped = new CompletableFuture<>();
+        try {
+            SwingUtilities.invokeAndWait(() -> {
+                requireLabel(frame, "Idle").addPropertyChangeListener("text", event -> {
+                    if ("Stopped".equals(event.getNewValue())) {
+                        stopped.complete(null);
+                    }
+                });
+                requireControl(frame, JButton.class, "Train").doClick(0);
+                assertEquals(JFrame.DISPOSE_ON_CLOSE, frame.getDefaultCloseOperation());
+                frame.dispatchEvent(new WindowEvent(frame, WindowEvent.WINDOW_CLOSING));
+            });
+            stopped.get(5, TimeUnit.SECONDS);
+        } finally {
+            SwingUtilities.invokeAndWait(frame::dispose);
+        }
     }
 
     @ParameterizedTest(name = "Launch with Hamlet demo model: {0}")

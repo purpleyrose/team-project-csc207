@@ -117,6 +117,12 @@ public class TrainingView extends JPanel implements TrainingViewModelListener {
         this.controller = trainModelController;
     }
 
+    @Override
+    public void removeNotify() {
+        onStop();
+        super.removeNotify();
+    }
+
     /** Asks the controller to stop the current run. */
     private void onStop() {
         if (controller != null) {

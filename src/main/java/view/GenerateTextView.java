@@ -8,31 +8,33 @@ import use_case.export_text.ExportDestination;
 import use_case.export_text.GeneratedTextWriter;
 
 import javax.swing.BorderFactory;
+import javax.swing.JFileChooser;
+import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
-import java.util.ArrayDeque;
-import java.util.Deque;
-
-import javax.swing.JFileChooser;
-import javax.swing.JOptionPane;
-import javax.swing.filechooser.FileNameExtensionFilter;
-import java.awt.FlowLayout;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.Locale;
 
 /**
@@ -77,6 +79,7 @@ public class GenerateTextView extends JPanel {
     private final FlatButton saveOutputButton = new FlatButton("Save Output", false);
     private final GeneratedTextWriter outputWriter;
     private boolean savingOutput;
+    private JFrame closeAfterSave;
 
     /** Human-readable generation status in the output header. */
     private final JLabel statusLabel = new JLabel();
@@ -164,6 +167,28 @@ public class GenerateTextView extends JPanel {
     public void setGenerateTextController(GenerateTextController controller) {
         this.controller = controller;
         updateButtons();
+    }
+
+    public void configureWindowClose(JFrame frame) {
+        frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+        frame.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent event) {
+                if (savingOutput) {
+                    closeAfterSave = frame;
+                } else {
+                    frame.dispose();
+                }
+            }
+        });
+    }
+
+    @Override
+    public void removeNotify() {
+        if (latestStatus == GenerateTextStatus.RUNNING || !pendingTokens.isEmpty()) {
+            onStop();
+        }
+        super.removeNotify();
     }
 
     /**
@@ -330,7 +355,7 @@ public class GenerateTextView extends JPanel {
      * the worker's final update reaches the Swing thread.
      */
     private void onStop() {
-        if (latestStatus == GenerateTextStatus.DONE) {
+        if (latestStatus == GenerateTextStatus.DONE || controller == null) {
             applyState(GenerateTextStatus.STOPPED, "", "");
             return;
         }
@@ -355,20 +380,33 @@ public class GenerateTextView extends JPanel {
         Thread.startVirtualThread(() -> {
             try {
                 outputWriter.write(destination, displayedText);
-            } catch (IOException error) {
+            } catch (IOException | RuntimeException error) {
                 String detail = error instanceof FileAlreadyExistsException && !destination.overwriteApproved()
                         ? "A file with this name now exists. Choose another name or confirm replacement."
                         : error.getMessage();
-                SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this,
-                        "Could not save " + destination.path().getFileName() + ".\n" + detail,
-                        "Save Output", JOptionPane.ERROR_MESSAGE));
-            } finally {
-                SwingUtilities.invokeLater(() -> {
-                    savingOutput = false;
-                    updateButtons();
-                });
+                String message = "Could not save " + destination.path().getFileName() + ".";
+                String failure = detail == null ? message : message + "\n" + detail;
+                SwingUtilities.invokeLater(() -> finishSave(failure));
+                return;
             }
+            SwingUtilities.invokeLater(() -> finishSave(null));
         });
+    }
+
+    private void finishSave(String failure) {
+        JFrame window = closeAfterSave;
+        closeAfterSave = null;
+        savingOutput = false;
+        updateButtons();
+        if (failure != null) {
+            showSaveError(failure);
+        } else if (window != null) {
+            window.dispose();
+        }
+    }
+
+    void showSaveError(String message) {
+        JOptionPane.showMessageDialog(this, message, "Save Output", JOptionPane.ERROR_MESSAGE);
     }
 
     /** Returns the approved destination, or null if the user cancels. */
@@ -567,8 +605,9 @@ public class GenerateTextView extends JPanel {
         boolean running = latestStatus == GenerateTextStatus.RUNNING
                 || (latestStatus == GenerateTextStatus.DONE && !pendingTokens.isEmpty());
 
-        generateButton.setEnabled(controller != null && !running);
+        generateButton.setEnabled(controller != null && !running && !savingOutput);
         stopButton.setEnabled(controller != null && running && !waitingForStop);
+        saveOutputButton.setText(savingOutput ? "Saving…" : "Save Output");
         saveOutputButton.setEnabled(outputWriter != null && !running && !savingOutput
                 && outputArea.getDocument().getLength() > 0);
     }

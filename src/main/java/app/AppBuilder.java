@@ -158,7 +158,11 @@ public class AppBuilder {
      */
     public JFrame build() {
         JFrame frame = new JFrame("Text Generation Studio");
-        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        if (generateTextView == null) {
+            frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        } else {
+            generateTextView.configureWindowClose(frame);
+        }
         JPanel root = new JPanel(new BorderLayout());
         if (trainingView != null && generateTextView != null) {
             root.add(buildNavigation(), BorderLayout.NORTH);
