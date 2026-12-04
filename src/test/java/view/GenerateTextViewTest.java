@@ -33,6 +33,7 @@ import static view.GenerateTextTestControls.requireLabel;
 import static view.GenerateTextTestControls.textAtStatus;
 
 import data_access.LocalGeneratedTextWriter;
+import use_case.export_text.ExportDestination;
 import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -357,13 +358,13 @@ class GenerateTextViewTest {
             GenerateTextPresenter presenter = new GenerateTextPresenter(model);
             presenter.prepareProgressView(" First 🌙");
 
-            GenerateTextView view = new GenerateTextView(model, (path, text) -> {
-                new LocalGeneratedTextWriter().write(path, text);
+            GenerateTextView view = new GenerateTextView(model, (selection, text) -> {
+                new LocalGeneratedTextWriter().write(selection, text);
                 written.complete(null);
             }) {
                 @Override
-                Path chooseOutputFile() {
-                    return destination;
+                ExportDestination chooseOutputFile() {
+                    return ExportDestination.newFile(destination);
                 }
             };
 

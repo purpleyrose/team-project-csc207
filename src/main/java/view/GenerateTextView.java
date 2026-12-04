@@ -4,6 +4,7 @@ import interface_adapter.generate_text.GenerateTextController;
 import interface_adapter.generate_text.GenerateTextState;
 import interface_adapter.generate_text.GenerateTextStatus;
 import interface_adapter.generate_text.GenerateTextViewModel;
+import use_case.export_text.ExportDestination;
 import use_case.export_text.GeneratedTextWriter;
 
 import javax.swing.BorderFactory;
@@ -28,6 +29,9 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.FlowLayout;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.Locale;
 
@@ -341,7 +345,7 @@ public class GenerateTextView extends JPanel {
 
     private void onSaveOutput() {
         String displayedText = outputArea.getText();
-        Path destination = chooseOutputFile();
+        ExportDestination destination = chooseOutputFile();
         if (destination == null) {
             return;
         }
@@ -352,8 +356,11 @@ public class GenerateTextView extends JPanel {
             try {
                 outputWriter.write(destination, displayedText);
             } catch (IOException error) {
+                String detail = error instanceof FileAlreadyExistsException && !destination.overwriteApproved()
+                        ? "A file with this name now exists. Choose another name or confirm replacement."
+                        : error.getMessage();
                 SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this,
-                        "Could not save " + destination.getFileName() + ".\n" + error.getMessage(),
+                        "Could not save " + destination.path().getFileName() + ".\n" + detail,
                         "Save Output", JOptionPane.ERROR_MESSAGE));
             } finally {
                 SwingUtilities.invokeLater(() -> {
@@ -365,7 +372,7 @@ public class GenerateTextView extends JPanel {
     }
 
     /** Returns the approved destination, or null if the user cancels. */
-    Path chooseOutputFile() {
+    ExportDestination chooseOutputFile() {
         JFileChooser chooser = new JFileChooser();
         chooser.setDialogTitle("Save generated text");
         chooser.setFileFilter(new FileNameExtensionFilter("Text files (*.txt)", "txt"));
@@ -378,12 +385,13 @@ public class GenerateTextView extends JPanel {
         if (!file.getName().toLowerCase(Locale.ROOT).endsWith(".txt")) {
             file = new File(file.getParentFile(), file.getName() + ".txt");
         }
-        if (file.exists() && JOptionPane.showConfirmDialog(this,
-                "Replace " + file.getName() + "?", "Save Output",
-                JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
-            return null;
+        Path path = file.toPath();
+        if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) {
+            return ExportDestination.newFile(path);
         }
-        return file.toPath();
+        int answer = JOptionPane.showConfirmDialog(this, "Replace " + file.getName() + "?",
+                "Save Output", JOptionPane.YES_NO_OPTION);
+        return answer == JOptionPane.YES_OPTION ? ExportDestination.confirmedOverwrite(path) : null;
     }
 
     /**
