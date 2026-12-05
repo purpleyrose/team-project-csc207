@@ -2,6 +2,8 @@ package entities;
 
 import java.util.List;
 
+import java.util.ArrayList;
+
 public class Corpus {
     private final List<CorpusSource> sources;
     private final int minimumLength;
@@ -40,5 +42,24 @@ public class Corpus {
     public boolean isLargeEnoughToTrain(){
         String fullText = getFullText();
         return !fullText.isBlank() && fullText.length() >= minimumLength;
+    }
+
+
+    /**
+     * Returns a new corpus containing all existing sources
+     * plus the specified source.
+     *
+     * Preserves the current minimum training length.
+     *
+     * @param source the source to add
+     * @return a new corpus with the additional source
+     */
+    public Corpus withAddedSource(CorpusSource source) {
+        List<CorpusSource> updatedSources =
+                new ArrayList<>(sources);
+
+        updatedSources.add(source);
+
+        return new Corpus(updatedSources, minimumLength);
     }
 }
