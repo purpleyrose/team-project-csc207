@@ -1,5 +1,7 @@
 package data_access;
 
+import use_case.load_corpus.CorpusFileReader;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -7,30 +9,28 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Reads local text files for the load Corpus use case.
+ * Reads local files for the Load Corpus use case.
  */
-public class LocalCorpusFileReader {
+public class LocalCorpusFileReader implements CorpusFileReader {
+    @Override
+    public String readFile(Path path) throws IOException {
+        return Files.readString(path);
+    }
 
     /**
-     * Reads the selected files in order and inserts a newline between them.
-     * @param paths
-     * @return
-     * @throws IOException
+     * Reads the selected files in order with a newline between their contents.
+     *
+     * @param paths the paths of the selected files
+     * @return the combined text
+     * @throws IOException if any selected file cannot be read
      */
-    public String readFiles(List<Path> paths) throws IOException{
+    public String readFiles(List<Path> paths) throws IOException {
         List<String> fileTexts = new ArrayList<>();
 
         for (Path path : paths) {
-            fileTexts.add(Files.readString(path));
+            fileTexts.add(readFile(path));
         }
 
-        String combinedText = "";
-        for (int i = 0; i < fileTexts.size(); i++) {
-            if(i > 0){
-                combinedText += "\n";
-            }
-            combinedText += fileTexts.get(i);
-        }
-        return combinedText;
+        return String.join("\n", fileTexts);
     }
 }

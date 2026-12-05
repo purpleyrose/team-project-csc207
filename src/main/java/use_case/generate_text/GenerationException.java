@@ -1,10 +1,10 @@
 package use_case.generate_text;
 
 /**
- * A generation failure exception with a message which the presenter can
- * show to the user.
+ * Reports a generation failure with a message the presenter can show to the user.
  */
 public class GenerationException extends Exception {
+    /** Serialization version of this exception. */
     private static final long serialVersionUID = 1L;
 
     /**

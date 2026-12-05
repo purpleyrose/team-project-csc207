@@ -9,9 +9,9 @@ import java.util.Optional;
 public interface GenerateTextDataAccessInterface {
 
     /**
-     * Looks up the model currently available for generation.
+     * Looks up the active model and its matching tokenizer for this request.
      *
-     * @return the active model, or an empty Optional if none is trained or loaded
+     * @return the generation adapter, or an empty {@link Optional} if no model is available
      */
     Optional<ModelGeneration> getActiveModel();
 }

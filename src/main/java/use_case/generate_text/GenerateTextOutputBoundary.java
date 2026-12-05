@@ -1,14 +1,15 @@
 package use_case.generate_text;
 
 /**
- * Lets the interactor report the generation results to the presenter.
+ * Receives decoded pieces in generation order, followed by one final callback
+ * for success, failure or a stop.
  */
 public interface GenerateTextOutputBoundary {
 
     /**
-     * Deliver the next piece of decoded generated text in order.
+     * Delivers the text of one newly decoded token.
      *
-     * @param text the newly generated text to add to the output
+     * @param text the piece to append, including its spaces and line breaks
      */
     void prepareProgressView(String text);
 
@@ -25,4 +26,6 @@ public interface GenerateTextOutputBoundary {
      */
     void prepareFailureView(String message);
 
+    /** Signals that the worker observed a stop request. Earlier progress callbacks remain valid. */
+    void prepareStoppedView();
 }
