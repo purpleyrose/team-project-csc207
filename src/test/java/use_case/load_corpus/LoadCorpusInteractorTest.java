@@ -15,6 +15,7 @@ public class LoadCorpusInteractorTest {
     private final Path firstFile = Paths.get("first.txt");
     private final Path secondFile = Paths.get("second.txt");
     private final Path missingFile = Paths.get("missing.txt");
+    private final Path shortFile = Paths.get("short.txt");
 
     private final InMemoryCorpusStore store = new InMemoryCorpusStore();
     private final FakePresenter presenter = new FakePresenter();
@@ -40,7 +41,7 @@ public class LoadCorpusInteractorTest {
         interactor.execute(new LoadCorpusInputData(List.of(firstFile, secondFile)));
         Corpus previousCorpus = store.getCorpus();
 
-        interactor.execute(new LoadCorpusInputData(List.of(firstFile)));
+        interactor.execute(new LoadCorpusInputData(List.of(shortFile)));
 
         assertEquals(previousCorpus, store.getCorpus());
         assertEquals("The corpus must contain nonblank text and be at least 20 characters long.", presenter.error);
@@ -70,6 +71,10 @@ public class LoadCorpusInteractorTest {
 
             if(path.equals(secondFile)){
                 return "Second corpus";
+            }
+
+            if(path.equals(shortFile)){
+                return "Hi";
             }
 
             throw new IOException("File could not be read.");

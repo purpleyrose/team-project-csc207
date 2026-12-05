@@ -1,6 +1,6 @@
 package app;
 
-import data_access.PlaceholderCorpusDataAccessObject;
+import data_access.InMemoryCorpusStore;
 import interface_adapter.train_model.TrainModelController;
 import interface_adapter.train_model.TrainModelPresenter;
 import interface_adapter.train_model.TrainingViewModel;
@@ -12,6 +12,12 @@ import use_case.train_model.TrainModelInteractor;
 import use_case.train_model.TrainModelOutputBoundary;
 import view.Theme;
 import view.TrainingView;
+import data_access.LocalCorpusFileReader;
+import interface_adapter.load_corpus.LoadCorpusController;
+import interface_adapter.load_corpus.LoadCorpusPresenter;
+import interface_adapter.load_corpus.LoadCorpusViewModel;
+import use_case.load_corpus.LoadCorpusInteractor;
+import view.LoadCorpusPanel;
 
 //Generate Text
 import interface_adapter.generate_text.GenerateTextController;
@@ -48,7 +54,7 @@ public class AppBuilder {
     private final JPanel cardPanel = new JPanel(cardLayout);
 
     /** Where Train Model reads the corpus from. */
-    private final TrainModelDataAccessInterface corpusDataAccess = new PlaceholderCorpusDataAccessObject();
+    private final InMemoryCorpusStore corpusStore = new InMemoryCorpusStore();
     /** The trainer Train Model uses. Swap in the real trainer here. */
     private final ModelTrainer modelTrainer = new BigramTrainer(new DefaultModelFactory());
 
@@ -61,6 +67,8 @@ public class AppBuilder {
     private GenerateTextViewModel generateTextViewModel;
     /** The Generate Text view, created by {@link #addGenerateTextView()}. */
     private GenerateTextView generateTextView;
+    /** The Load Corpus Panel, created by{@link #addLoadCorpus()}. */
+    private LoadCorpusPanel loadCorpusPanel;
 
     /** Creates an empty builder. */
     public AppBuilder() {
@@ -102,8 +110,24 @@ public class AppBuilder {
             throw new IllegalStateException("Call addTrainingView() before addTrainModelUseCase()");
         }
         TrainModelOutputBoundary presenter = new TrainModelPresenter(trainingViewModel);
-        TrainModelInteractor interactor = new TrainModelInteractor(corpusDataAccess, presenter, modelTrainer);
+        TrainModelInteractor interactor = new TrainModelInteractor(corpusStore, presenter, modelTrainer);
         trainingView.setTrainModelController(new TrainModelController(interactor));
+        return this;
+    }
+
+    /**
+     *Adds the Load Corpus screen and connects it to the shared corpus store.
+     *
+     * @return this builder
+     */
+    public AppBuilder addLoadCorpus(){
+        LoadCorpusViewModel viewModel = new LoadCorpusViewModel();
+        LoadCorpusPresenter presenter = new LoadCorpusPresenter(viewModel);
+        LoadCorpusInteractor interactor = new LoadCorpusInteractor(new LocalCorpusFileReader(), corpusStore, presenter, 10);
+        LoadCorpusController controller = new LoadCorpusController(interactor);
+
+        loadCorpusPanel = new LoadCorpusPanel(controller, viewModel);
+        cardPanel.add(loadCorpusPanel, "loadCorpus");
         return this;
     }
 
@@ -143,6 +167,16 @@ public class AppBuilder {
 
         JPanel navigation = new JPanel(new FlowLayout(FlowLayout.LEADING, 12, 8));
         navigation.setBackground(Theme.BACKGROUND);
+        navigation.add(train);
+        navigation.add(generate);
+
+        if(loadCorpusPanel != null){
+            JToggleButton loadCorpus = new JToggleButton("Corpus");
+            group.add(loadCorpus);
+            loadCorpus.addActionListener(event -> cardLayout.show(cardPanel, "loadCorpus"));
+            navigation.add(loadCorpus);
+        }
+
         navigation.add(train);
         navigation.add(generate);
         return navigation;
