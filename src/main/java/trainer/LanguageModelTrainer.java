@@ -2,7 +2,6 @@ package trainer;
 
 import entities.CharTokenizer;
 import entities.Corpus;
-import entities.Model;
 import entities.ModelFactory;
 import model.BasicModelConfig;
 import model.TrainableModel;
@@ -45,7 +44,7 @@ public class LanguageModelTrainer implements ModelTrainer {
     /** Which model to train: {@link #TRANSFORMER} or {@link #BIGRAM}. */
     private final String architecture;
     /** Receives each trained model, so it can become the active model. */
-    private final Consumer<Model> onTrained;
+    private final Consumer<TrainableModel> onTrained;
 
     /**
      * Creates a trainer that does not hand the trained model on.
@@ -66,7 +65,8 @@ public class LanguageModelTrainer implements ModelTrainer {
      * @param onTrained    receives the model when training ends, including when it is stopped early
      * @throws IllegalArgumentException if the architecture is neither
      */
-    public LanguageModelTrainer(ModelFactory factory, String architecture, Consumer<Model> onTrained) {
+    public LanguageModelTrainer(ModelFactory factory, String architecture,
+                                Consumer<TrainableModel> onTrained) {
         if (!TRANSFORMER.equals(architecture) && !BIGRAM.equals(architecture)) {
             throw new IllegalArgumentException("Unknown architecture '" + architecture + "'");
         }
