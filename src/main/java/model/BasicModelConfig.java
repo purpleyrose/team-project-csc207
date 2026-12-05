@@ -60,6 +60,27 @@ public record BasicModelConfig(String architecture, int vocabSize, int contextLe
     }
 
     /**
+     * Creates the settings of a transformer.
+     *
+     * @param vocabSize     number of tokens
+     * @param contextLength the longest input, in tokens
+     * @param dModel        columns in each token's row
+     * @param nLayers       number of transformer blocks
+     * @param nHeads        attention heads per block; must divide {@code dModel}
+     * @param dFf           width of each block's feed-forward hidden layer
+     * @return the settings
+     * @throws IllegalArgumentException if a size is invalid
+     */
+    public static BasicModelConfig transformer(int vocabSize, int contextLength, int dModel,
+                                               int nLayers, int nHeads, int dFf) {
+        if (dModel <= 0 || nLayers <= 0 || nHeads <= 0 || dFf <= 0) {
+            throw new IllegalArgumentException("A transformer needs positive d_model, n_layers, n_heads and d_ff");
+        }
+        return new BasicModelConfig("transformer", vocabSize, contextLength, dModel, nLayers, nHeads, dFf,
+                OptionalDouble.empty(), OptionalInt.empty(), OptionalDouble.empty(), Optional.empty());
+    }
+
+    /**
      * Returns these settings with training notes added.
      *
      * @param rate   the learning rate used

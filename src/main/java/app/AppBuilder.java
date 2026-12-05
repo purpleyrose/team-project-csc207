@@ -5,7 +5,7 @@ import interface_adapter.train_model.TrainModelController;
 import interface_adapter.train_model.TrainModelPresenter;
 import interface_adapter.train_model.TrainingViewModel;
 import model.DefaultModelFactory;
-import trainer.BigramTrainer;
+import trainer.LanguageModelTrainer;
 import use_case.train_model.ModelTrainer;
 import use_case.train_model.TrainModelDataAccessInterface;
 import use_case.train_model.TrainModelInteractor;
@@ -36,7 +36,8 @@ public class AppBuilder {
     /** Where Train Model reads the corpus from. */
     private final TrainModelDataAccessInterface corpusDataAccess = new PlaceholderCorpusDataAccessObject();
     /** The trainer Train Model uses. Swap in the real trainer here. */
-    private final ModelTrainer modelTrainer = new BigramTrainer(new DefaultModelFactory());
+    private final ModelTrainer modelTrainer = new LanguageModelTrainer(
+            new DefaultModelFactory(), LanguageModelTrainer.TRANSFORMER);
 
     /** The training view model, created by {@link #addTrainingView()}. */
     private TrainingViewModel trainingViewModel;

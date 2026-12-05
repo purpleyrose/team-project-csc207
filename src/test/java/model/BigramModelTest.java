@@ -99,4 +99,20 @@ class BigramModelTest {
         assertEquals(100, c.getTrainSteps().getAsInt());
         assertEquals(Optional.of("Shakespeare"), c.getCorpusName());
     }
+
+    /** The factory builds a transformer for a "transformer" config. */
+    @Test
+    void factoryBuildsTransformers() {
+        Model m = new DefaultModelFactory().create(BasicModelConfig.transformer(3, 8, 4, 1, 2, 8), TOK, 0);
+
+        assertTrue(m instanceof TransformerModel);
+        assertEquals("transformer", m.config().getArchitecture());
+    }
+
+    /** A transformer config needs every size to be positive. */
+    @Test
+    void transformerConfigRejectsZeroSizes() {
+        assertThrows(IllegalArgumentException.class, () -> BasicModelConfig.transformer(3, 8, 4, 0, 2, 8));
+        assertThrows(IllegalArgumentException.class, () -> BasicModelConfig.transformer(3, 8, 4, 1, 3, 8));
+    }
 }
