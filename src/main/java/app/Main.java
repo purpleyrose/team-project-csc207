@@ -2,6 +2,7 @@ package app;
 
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
+import java.util.Optional;
 
 /** Starts Text Generation Studio. */
 public final class Main {
@@ -11,7 +12,8 @@ public final class Main {
     }
 
     /**
-     * Builds the app and shows its window, on the Swing thread.
+     * Builds the app and shows its window on the Swing thread. This launcher supplies
+     * an empty model source, so a valid Generate Text request reports a missing model.
      *
      * @param args unused
      */
@@ -20,6 +22,8 @@ public final class Main {
             JFrame app = new AppBuilder()
                     .addTrainingView()
                     .addTrainModelUseCase()
+                    .addGenerateTextView()
+                    .addGenerateTextUseCase(Optional::empty)
                     .build();
             app.setVisible(true);
         });
