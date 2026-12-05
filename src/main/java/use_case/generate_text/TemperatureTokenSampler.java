@@ -11,6 +11,7 @@ import torch.Tensor;
  * tokens, while higher temperatures make the probabilities more uniform.
  */
 public class TemperatureTokenSampler implements TokenSampler {
+    /** Supplies the draw used to select a token from the cumulative probabilities. */
     private final DoubleSupplier randomDraw;
 
     /** Creates a sampler that uses {@link Math#random()} for each token draw. */
@@ -28,6 +29,16 @@ public class TemperatureTokenSampler implements TokenSampler {
 
     }
 
+    /**
+     * Samples from the softmax of the temperature-scaled scores. At temperatures
+     * below one, the largest score is subtracted before division to avoid positive
+     * overflow. One draw selects the token from the cumulative probabilities.
+     *
+     * @param scores a non-empty vector of finite scores indexed by token ID
+     * @param temperature a positive, finite sampling temperature
+     * @return the selected token ID
+     * @throws GenerationException if the score vector or temperature is invalid
+     */
     @Override
     public int sample(Tensor scores, float temperature) throws GenerationException {
         if (!Float.isFinite(temperature) || temperature <= 0f) {

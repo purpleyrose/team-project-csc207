@@ -5,8 +5,14 @@ import java.util.List;
 
 /** Holds the Generate screen's state and notifies listeners after an update. */
 public class GenerateTextViewModel {
+    /** State shared by the presenter and the Generate view for successive requests. */
     private final GenerateTextState state = new GenerateTextState();
+    /** Callbacks in registration order. */
     private final List<Runnable> listeners = new ArrayList<>();
+
+    /** Creates a view model with an idle generation state and no registered listeners. */
+    public GenerateTextViewModel() {
+    }
 
     /**
      * Returns the state shared by the presenter and the Generate view.
@@ -26,7 +32,11 @@ public class GenerateTextViewModel {
         listeners.add(listener);
     }
 
-    /** Runs listeners in registration order on the calling thread. */
+    /**
+     * Runs listeners synchronously in registration order. A listener that updates
+     * Swing components from a worker notification must schedule those changes on
+     * the event dispatch thread.
+     */
     public void fireStateChange() {
         for (Runnable listener : listeners) {
             listener.run();
