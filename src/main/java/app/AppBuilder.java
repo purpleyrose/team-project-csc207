@@ -1,11 +1,12 @@
 package app;
 
+import data_access.ActiveModelStore;
 import data_access.PlaceholderCorpusDataAccessObject;
 import interface_adapter.train_model.TrainModelController;
 import interface_adapter.train_model.TrainModelPresenter;
 import interface_adapter.train_model.TrainingViewModel;
 import model.DefaultModelFactory;
-import trainer.BigramTrainer;
+import trainer.LanguageModelTrainer;
 import use_case.train_model.ModelTrainer;
 import use_case.train_model.TrainModelDataAccessInterface;
 import use_case.train_model.TrainModelInteractor;
@@ -49,8 +50,11 @@ public class AppBuilder {
 
     /** Where Train Model reads the corpus from. */
     private final TrainModelDataAccessInterface corpusDataAccess = new PlaceholderCorpusDataAccessObject();
+    /** The model the app is using: the last one trained. Generate Text reads it from here. */
+    private final ActiveModelStore activeModelStore = new ActiveModelStore();
     /** The trainer Train Model uses. Swap in the real trainer here. */
-    private final ModelTrainer modelTrainer = new BigramTrainer(new DefaultModelFactory());
+    private final ModelTrainer modelTrainer = new LanguageModelTrainer(
+            new DefaultModelFactory(), LanguageModelTrainer.TRANSFORMER, activeModelStore::setActiveModel);
 
     /** The training view model, created by {@link #addTrainingView()}. */
     private TrainingViewModel trainingViewModel;
@@ -105,6 +109,16 @@ public class AppBuilder {
         TrainModelInteractor interactor = new TrainModelInteractor(corpusDataAccess, presenter, modelTrainer);
         trainingView.setTrainModelController(new TrainModelController(interactor));
         return this;
+    }
+
+    /**
+     * Adds the Generate Text use case, generating with the model Train Model last trained.
+     *
+     * @return this builder
+     * @throws IllegalStateException if {@link #addGenerateTextView()} has not been called
+     */
+    public AppBuilder addGenerateTextUseCase() {
+        return addGenerateTextUseCase(activeModelStore);
     }
 
     /**

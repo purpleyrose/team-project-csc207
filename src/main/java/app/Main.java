@@ -2,7 +2,6 @@ package app;
 
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
-import java.util.Optional;
 
 /** Starts Text Generation Studio. */
 public final class Main {
@@ -23,7 +22,7 @@ public final class Main {
                     .addTrainingView()
                     .addTrainModelUseCase()
                     .addGenerateTextView()
-                    .addGenerateTextUseCase(Optional::empty)
+                    .addGenerateTextUseCase()
                     .build();
             app.setVisible(true);
         });
