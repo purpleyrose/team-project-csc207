@@ -1,10 +1,14 @@
 package app;
 
+import data_access.LocalGeneratedTextWriter;
 import data_access.PlaceholderCorpusDataAccessObject;
+import interface_adapter.export_text.ExportTextController;
+import interface_adapter.export_text.ExportTextPresenter;
 import interface_adapter.train_model.TrainModelController;
 import interface_adapter.train_model.TrainModelPresenter;
 import interface_adapter.train_model.TrainingViewModel;
 import trainer.FakeModelTrainer;
+import use_case.export_text.ExportTextInteractor;
 import use_case.train_model.ModelTrainer;
 import use_case.train_model.TrainModelDataAccessInterface;
 import use_case.train_model.TrainModelInteractor;
@@ -21,7 +25,6 @@ import use_case.generate_text.GenerateTextInteractor;
 import use_case.generate_text.GenerateTextOutputBoundary;
 import use_case.generate_text.TemperatureTokenSampler;
 import view.GenerateTextView;
-import data_access.LocalGeneratedTextWriter;
 
 import javax.swing.JFrame;
 import javax.swing.JPanel;
@@ -83,13 +86,13 @@ public class AppBuilder {
     }
 
     /**
-     * Adds the Generate Text screen with a {@link LocalGeneratedTextWriter} for UTF-8 exports.
+     * Adds the Generate Text screen.
      *
      * @return this builder
      */
     public AppBuilder addGenerateTextView() {
         generateTextViewModel = new GenerateTextViewModel();
-        generateTextView = new GenerateTextView(generateTextViewModel, new LocalGeneratedTextWriter());
+        generateTextView = new GenerateTextView(generateTextViewModel);
         cardPanel.add(generateTextView, generateTextView.getViewName());
         return this;
     }
@@ -130,6 +133,22 @@ public class AppBuilder {
     }
 
     /**
+     * Connects Save Output on the Generate tab to the local UTF-8 file writer.
+     *
+     * @return this builder
+     * @throws IllegalStateException if {@link #addGenerateTextView()} has not been called
+     */
+    public AppBuilder addExportTextUseCase() {
+        if (generateTextView == null) {
+            throw new IllegalStateException("Call addGenerateTextView() before addExportTextUseCase()");
+        }
+        ExportTextPresenter presenter = new ExportTextPresenter(generateTextViewModel);
+        ExportTextInteractor interactor = new ExportTextInteractor(new LocalGeneratedTextWriter(), presenter);
+        generateTextView.setExportTextController(new ExportTextController(interactor));
+        return this;
+    }
+
+    /**
      * Creates the switch between the training and Generate Text views.
      *
      * @return the navigation panel
@@ -141,8 +160,8 @@ public class AppBuilder {
         group.add(train);
         group.add(generate);
 
-        train.addActionListener(e -> cardLayout.show(cardPanel, trainingView.getViewName()));
-        generate.addActionListener(e -> cardLayout.show(cardPanel, generateTextView.getViewName()));
+        train.addActionListener(_ -> cardLayout.show(cardPanel, trainingView.getViewName()));
+        generate.addActionListener(_ -> cardLayout.show(cardPanel, generateTextView.getViewName()));
 
         JPanel navigation = new JPanel(new FlowLayout(FlowLayout.LEADING, 12, 8));
         navigation.setBackground(Theme.BACKGROUND);

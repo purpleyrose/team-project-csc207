@@ -1,13 +1,19 @@
 package view;
 
+import data_access.LocalGeneratedTextWriter;
+import interface_adapter.export_text.ExportTextController;
+import interface_adapter.export_text.ExportTextPresenter;
 import interface_adapter.generate_text.GenerateTextController;
 import interface_adapter.generate_text.GenerateTextPresenter;
 import interface_adapter.generate_text.GenerateTextViewModel;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
+import use_case.export_text.ExportDestination;
+import use_case.export_text.ExportTextInteractor;
 import use_case.generate_text.GenerateTextInputData;
 
 import javax.swing.JButton;
@@ -16,6 +22,8 @@ import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -24,6 +32,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static view.GenerateTextTestControls.field;
 import static view.GenerateTextTestControls.onEdt;
@@ -31,12 +40,6 @@ import static view.GenerateTextTestControls.outputOf;
 import static view.GenerateTextTestControls.requireControl;
 import static view.GenerateTextTestControls.requireLabel;
 import static view.GenerateTextTestControls.textAtStatus;
-
-import data_access.LocalGeneratedTextWriter;
-import use_case.export_text.ExportDestination;
-import org.junit.jupiter.api.io.TempDir;
-import java.nio.file.Files;
-import java.nio.file.Path;
 
 /** Tests the Generate form, streamed output and the text available to save after Stop. */
 class GenerateTextViewTest {
@@ -351,23 +354,24 @@ class GenerateTextViewTest {
     @Test
     void savesOnlyTheTextVisibleWhenStopped(@TempDir Path directory) throws Exception {
         Path destination = directory.resolve("continuation.txt");
-        CompletableFuture<Void> written = new CompletableFuture<>();
+        CompletableFuture<String> result = new CompletableFuture<>();
 
         onEdt(() -> {
             GenerateTextViewModel model = new GenerateTextViewModel();
             GenerateTextPresenter presenter = new GenerateTextPresenter(model);
             presenter.prepareProgressView(" First 🌙");
 
-            GenerateTextView view = new GenerateTextView(model, (selection, text) -> {
-                new LocalGeneratedTextWriter().write(selection, text);
-                written.complete(null);
-            }) {
+            GenerateTextView view = new GenerateTextView(model) {
                 @Override
                 ExportDestination chooseOutputFile() {
                     return ExportDestination.newFile(destination);
                 }
             };
 
+            model.addExportListener(result::complete);
+            ExportTextInteractor export = new ExportTextInteractor(new LocalGeneratedTextWriter(),
+                    new ExportTextPresenter(model));
+            view.setExportTextController(new ExportTextController(export));
             view.setGenerateTextController(new GenerateTextController(request -> { }));
             presenter.prepareProgressView(" queued");
             presenter.prepareSuccessView();
@@ -378,7 +382,7 @@ class GenerateTextViewTest {
             return null;
         });
 
-        written.get(5, TimeUnit.SECONDS);
+        assertNull(result.get(5, TimeUnit.SECONDS));
         assertEquals(" First 🌙", Files.readString(destination));
     }
 }

@@ -1,6 +1,8 @@
 package view;
 
 import data_access.LocalGeneratedTextWriter;
+import interface_adapter.export_text.ExportTextController;
+import interface_adapter.export_text.ExportTextPresenter;
 import interface_adapter.generate_text.GenerateTextController;
 import interface_adapter.generate_text.GenerateTextPresenter;
 import interface_adapter.generate_text.GenerateTextViewModel;
@@ -9,6 +11,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import use_case.export_text.ExportDestination;
+import use_case.export_text.ExportTextInteractor;
 import use_case.export_text.GeneratedTextWriter;
 
 import javax.swing.JButton;
@@ -57,7 +60,7 @@ class GenerateTextExportTest {
         GenerateTextPresenter presenter = new GenerateTextPresenter(model);
         presenter.prepareProgressView(OUTPUT);
         presenter.prepareSuccessView();
-        GenerateTextView view = new GenerateTextView(model, writer) {
+        GenerateTextView view = new GenerateTextView(model) {
             @Override
             ExportDestination chooseOutputFile() {
                 return choice;
@@ -68,6 +71,8 @@ class GenerateTextExportTest {
                 reportedError.complete(message);
             }
         };
+        ExportTextInteractor export = new ExportTextInteractor(writer, new ExportTextPresenter(model));
+        view.setExportTextController(new ExportTextController(export));
         view.setGenerateTextController(new GenerateTextController(request -> { }));
         return view;
     }

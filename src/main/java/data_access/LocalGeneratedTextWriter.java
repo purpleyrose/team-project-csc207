@@ -3,58 +3,30 @@ package data_access;
 import use_case.export_text.ExportDestination;
 import use_case.export_text.GeneratedTextWriter;
 
+import java.io.BufferedWriter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.nio.file.LinkOption;
+import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 
 /**
- * Exports generated text as a local UTF-8 file. The writer finishes a temporary file
- * in the destination directory before publishing it, so a failure while writing the
- * text leaves the destination untouched.
- *
- * <p>A new export uses a hard link so that a file created after the user chose the
- * name is preserved. An approved replacement uses an atomic move. The destination
- * file system must support the corresponding operation.</p>
+ * Saves the displayed text in UTF-8. A new export opens its destination with
+ * {@link StandardOpenOption#CREATE_NEW}, so two saves cannot both claim the same name.
+ * An approved replacement writes a temporary file beside the target before moving it into place.
  */
 public final class LocalGeneratedTextWriter implements GeneratedTextWriter {
-    /** Writes the text of an export into its temporary file. */
-    @FunctionalInterface
-    interface ContentWriter {
-        /**
-         * Fills the temporary file before it is published at the selected path.
-         *
-         * @param stagingFile the temporary file in the destination directory
-         * @param text the displayed text to write
-         * @throws IOException if writing the temporary file fails
-         */
-        void write(Path stagingFile, String text) throws IOException;
-    }
-
-    /** Writes the snapshot before the destination is created or replaced. */
-    private final ContentWriter writeContents;
-
-    /** Creates a writer that encodes the displayed text in UTF-8. */
+    /** Creates a writer for local text files. */
     public LocalGeneratedTextWriter() {
-        this((path, text) -> Files.writeString(path, text, StandardCharsets.UTF_8));
-    }
-
-    /**
-     * Creates a writer with a supplied implementation for writing the temporary file.
-     *
-     * @param writeContents the operation used to fill the temporary file
-     */
-    LocalGeneratedTextWriter(ContentWriter writeContents) {
-        this.writeContents = writeContents;
     }
 
     /**
      * {@inheritDoc}
      *
-     * <p>When replacement is approved for a symbolic link, the writer follows the
-     * link and replaces its target. An existing target must be a writable regular file.</p>
+     * <p>An approved replacement follows a symbolic link to its target. An existing
+     * target must be a writable regular file and its file system must support atomic moves.</p>
      */
     @Override
     public void write(ExportDestination destination, String displayedText) throws IOException {
@@ -62,7 +34,12 @@ public final class LocalGeneratedTextWriter implements GeneratedTextWriter {
         if (target.getParent() == null) {
             throw new IOException("Choose a file for the export.");
         }
-        if (destination.overwriteApproved() && Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
+        if (!destination.overwriteApproved()) {
+            writeNewFile(target, displayedText);
+            return;
+        }
+
+        if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
             target = target.toRealPath();
             if (!Files.isRegularFile(target) || !Files.isWritable(target)) {
                 throw new IOException("Choose a writable file for the export: " + target);
@@ -70,24 +47,45 @@ public final class LocalGeneratedTextWriter implements GeneratedTextWriter {
         }
 
         Path temp = Files.createTempFile(target.getParent(), ".generated-text-", ".tmp");
-        boolean moved = false;
         try {
-            writeContents.write(temp, displayedText);
-            if (destination.overwriteApproved()) {
-                Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE);
-                moved = true;
-            } else {
-                try {
-                    Files.createLink(target, temp);
-                } catch (UnsupportedOperationException unsupported) {
-                    throw new IOException("This folder cannot publish a new export safely. Choose another folder.",
-                            unsupported);
-                }
-            }
-        } finally {
-            if (!moved) {
-                Files.deleteIfExists(temp);
-            }
+            Files.writeString(temp, displayedText, StandardCharsets.UTF_8);
+            Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException | RuntimeException failure) {
+            discardPartialFile(temp, failure);
+            throw failure;
+        }
+    }
+
+    /**
+     * Claims a new name before writing. Opening the writer outside the cleanup block
+     * ensures a name conflict leaves the existing file alone.
+     *
+     * @param target the new file to create
+     * @param text the displayed continuation
+     * @throws IOException if the name is taken or writing or closing the file fails
+     */
+    private static void writeNewFile(Path target, String text) throws IOException {
+        BufferedWriter writer = Files.newBufferedWriter(target, StandardCharsets.UTF_8,
+                StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+        try (writer) {
+            writer.write(text);
+        } catch (IOException | RuntimeException failure) {
+            discardPartialFile(target, failure);
+            throw failure;
+        }
+    }
+
+    /**
+     * Removes a file created by the failed export and keeps the original error for the presenter.
+     *
+     * @param file the incomplete new file or the temporary replacement
+     * @param failure the error that caused the export to stop
+     */
+    private static void discardPartialFile(Path file, Exception failure) {
+        try {
+            Files.deleteIfExists(file);
+        } catch (IOException | RuntimeException cleanup) {
+            failure.addSuppressed(cleanup);
         }
     }
 }

@@ -1,11 +1,11 @@
 package view;
 
+import interface_adapter.export_text.ExportTextController;
 import interface_adapter.generate_text.GenerateTextController;
 import interface_adapter.generate_text.GenerateTextState;
 import interface_adapter.generate_text.GenerateTextStatus;
 import interface_adapter.generate_text.GenerateTextViewModel;
 import use_case.export_text.ExportDestination;
-import use_case.export_text.GeneratedTextWriter;
 
 import javax.swing.BorderFactory;
 import javax.swing.JFileChooser;
@@ -28,8 +28,6 @@ import java.awt.GridLayout;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.io.File;
-import java.io.IOException;
-import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -82,8 +80,8 @@ public class GenerateTextView extends JPanel {
 
     /** Opens the destination chooser for the displayed continuation. */
     private final FlatButton saveOutputButton = new FlatButton("Save Output", false);
-    /** Writer for Save Output, or {@code null} when export is unavailable. */
-    private final GeneratedTextWriter outputWriter;
+    /** The controller called by Save Output, or {@code null} when export is unavailable. */
+    private ExportTextController exportController;
     /** True from the start of a file write until the Swing thread handles its outcome. */
     private boolean savingOutput;
     /** Window whose close request is waiting for a save, or {@code null} if none is pending. */
@@ -120,27 +118,14 @@ public class GenerateTextView extends JPanel {
 
     /**
      * Displays the view model's current output and status and subscribes to future updates.
-     * Save Output stays disabled for this constructor.
+     * Save Output becomes available when an export controller is connected and text is ready.
      *
      * @param viewModel the view model updated by the Generate Text presenter
      * @throws NullPointerException if the view model is null
      */
     public GenerateTextView(GenerateTextViewModel viewModel) {
-        this(viewModel, null);
-    }
-
-    /**
-     * Displays the current output and status, subscribes to updates and connects Save Output
-     * to the supplied writer.
-     *
-     * @param viewModel the view model updated by the Generate Text presenter
-     * @param outputWriter the writer for the displayed text, or {@code null} to disable export
-     * @throws NullPointerException if the view model is null
-     */
-    public GenerateTextView(GenerateTextViewModel viewModel, GeneratedTextWriter outputWriter) {
         super(new BorderLayout(24, 0));
         this.viewModel = viewModel;
-        this.outputWriter = outputWriter;
         setBackground(Theme.BACKGROUND);
         setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
 
@@ -171,6 +156,7 @@ public class GenerateTextView extends JPanel {
         renderStatus(latestStatus);
         showError(state.getErrorMessage());
         viewModel.addListener(this::stateChanged);
+        viewModel.addExportListener(failure -> SwingUtilities.invokeLater(() -> finishSave(failure)));
 
         stopButton.addActionListener(e -> onStop());
     }
@@ -182,6 +168,16 @@ public class GenerateTextView extends JPanel {
      */
     public void setGenerateTextController(GenerateTextController controller) {
         this.controller = controller;
+        updateButtons();
+    }
+
+    /**
+     * Connects Save Output to the export use case.
+     *
+     * @param controller the controller for saves, or {@code null} to disable export
+     */
+    public void setExportTextController(ExportTextController controller) {
+        this.exportController = controller;
         updateButtons();
     }
 
@@ -394,7 +390,7 @@ public class GenerateTextView extends JPanel {
 
     /**
      * Captures the displayed text before opening the chooser. If the user selects
-     * a destination, starts the file write on a virtual thread.
+     * a destination, submits that snapshot to the export controller.
      */
     private void onSaveOutput() {
         String displayedText = outputArea.getText();
@@ -405,20 +401,7 @@ public class GenerateTextView extends JPanel {
 
         savingOutput = true;
         updateButtons();
-        Thread.startVirtualThread(() -> {
-            try {
-                outputWriter.write(destination, displayedText);
-            } catch (IOException | RuntimeException error) {
-                String detail = error instanceof FileAlreadyExistsException && !destination.overwriteApproved()
-                        ? "A file with this name now exists. Choose another name or confirm replacement."
-                        : error.getMessage();
-                String message = "Could not save " + destination.path().getFileName() + ".";
-                String failure = detail == null ? message : message + "\n" + detail;
-                SwingUtilities.invokeLater(() -> finishSave(failure));
-                return;
-            }
-            SwingUtilities.invokeLater(() -> finishSave(null));
-        });
+        exportController.execute(destination, displayedText);
     }
 
     /**
@@ -645,7 +628,7 @@ public class GenerateTextView extends JPanel {
     /**
      * Enables Stop during generation or token display until a stop is requested.
      * Once both finish, Generate is available with a controller and Save Output
-     * with a writer and nonempty output. Both stay disabled during a save.
+     * with an export controller and nonempty output. Both stay disabled during a save.
      */
     private void updateButtons() {
         boolean running = latestStatus == GenerateTextStatus.RUNNING
@@ -654,7 +637,7 @@ public class GenerateTextView extends JPanel {
         generateButton.setEnabled(controller != null && !running && !savingOutput);
         stopButton.setEnabled(controller != null && running && !waitingForStop);
         saveOutputButton.setText(savingOutput ? "Saving…" : "Save Output");
-        saveOutputButton.setEnabled(outputWriter != null && !running && !savingOutput
+        saveOutputButton.setEnabled(exportController != null && !running && !savingOutput
                 && outputArea.getDocument().getLength() > 0);
     }
 

@@ -1,21 +1,22 @@
 package data_access;
 
 import org.junit.jupiter.api.Test;
-import use_case.export_text.ExportDestination;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import use_case.export_text.ExportDestination;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.FileSystem;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-
 
 /**
  * Checks the UTF-8 contents of local exports and the files left in the destination
@@ -51,14 +52,11 @@ class LocalGeneratedTextWriterTest {
             Files.writeString(destination, original);
         }
 
-        LocalGeneratedTextWriter failingWriter = new LocalGeneratedTextWriter((path, text) -> {
-            Files.writeString(path, "partial");
-            throw new IOException("Simulated write failure");
-        });
-
         ExportDestination selection = existingFile
                 ? ExportDestination.confirmedOverwrite(destination) : ExportDestination.newFile(destination);
-        assertThrows(IOException.class, () -> failingWriter.write(selection, "New export"));
+        // The stream can flush several buffers before encountering the unpaired surrogate.
+        String malformedText = "valid text".repeat(8192) + '\uD800';
+        assertThrows(IOException.class, () -> writer.write(selection, malformedText));
 
         try (var entries = Files.list(directory)) {
             assertEquals(existingFile ? 1L : 0L, entries.count());
@@ -69,18 +67,26 @@ class LocalGeneratedTextWriterTest {
     }
 
     @Test
-    void newFileThatAppearsDuringExportIsPreserved() throws IOException {
+    void fileCreatedAfterSelectionIsPreserved() throws IOException {
         Path target = directory.resolve("continuation.txt");
         ExportDestination selection = ExportDestination.newFile(target);
-        LocalGeneratedTextWriter competingWriter = new LocalGeneratedTextWriter((stagingFile, text) -> {
-            Files.writeString(stagingFile, text);
-            Files.writeString(target, "Other window's export", StandardOpenOption.CREATE_NEW);
-        });
+        Files.writeString(target, "Other window's export");
 
-        assertThrows(FileAlreadyExistsException.class, () -> competingWriter.write(selection, "My export"));
+        assertThrows(FileAlreadyExistsException.class, () -> writer.write(selection, "My export"));
         assertEquals("Other window's export", Files.readString(target));
         try (var entries = Files.list(directory)) {
             assertEquals(1L, entries.count());
+        }
+    }
+
+    @Test
+    void createsNewExportOnAFileSystemWithoutHardLinks() throws IOException {
+        try (FileSystem zip = FileSystems.newFileSystem(directory.resolve("exports.zip"), Map.of("create", "true"))) {
+            Path target = zip.getPath("/continuation.txt");
+            writer.write(ExportDestination.newFile(target), "First 🌙");
+            assertThrows(FileAlreadyExistsException.class,
+                    () -> writer.write(ExportDestination.newFile(target), "Second"));
+            assertEquals("First 🌙", Files.readString(target));
         }
     }
 
