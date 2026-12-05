@@ -3,6 +3,7 @@ package view;
 import app.AppBuilder;
 import app.GenerateTextDemo;
 import app.Main;
+import interface_adapter.train_model.TrainModelController;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -15,10 +16,12 @@ import javax.swing.JToggleButton;
 import javax.swing.SwingUtilities;
 import java.awt.Frame;
 import java.awt.GraphicsEnvironment;
+import java.awt.event.WindowEvent;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -35,13 +38,48 @@ import static view.GenerateTextTestControls.requireControl;
 import static view.GenerateTextTestControls.requireLabel;
 import static view.GenerateTextTestControls.textAtStatus;
 
-/** Checks how the application and demo launchers wire Generate Text into the window. */
+/** Checks Generate Text wiring in both launchers and window closure during an active training run. */
 class GenerateTextAppTest {
 
     @Test
     void generateUseCaseRequiresItsView() throws Exception {
         SwingUtilities.invokeAndWait(() -> assertThrows(IllegalStateException.class,
                 () -> new AppBuilder().addGenerateTextUseCase(Optional::empty)));
+    }
+
+    @Test
+    void exportUseCaseRequiresTheGenerateView() {
+        assertThrows(IllegalStateException.class, () -> new AppBuilder().addExportTextUseCase());
+    }
+
+    @Test
+    void switchingToGenerateLetsTrainingFinish() throws Exception {
+        assumeFalse(GraphicsEnvironment.isHeadless(), "Requires a Swing display");
+        JFrame frame = onEdt(() -> new AppBuilder().addTrainingView().addGenerateTextView().build());
+        CountDownLatch finishTraining = new CountDownLatch(1);
+        CompletableFuture<Boolean> interrupted = new CompletableFuture<>();
+        try {
+            SwingUtilities.invokeAndWait(() -> {
+                JLabel heading = requireLabel(frame, "Training run");
+                TrainingView training = (TrainingView) SwingUtilities.getAncestorOfClass(TrainingView.class, heading);
+                training.setTrainModelController(new TrainModelController(request -> {
+                    try {
+                        finishTraining.await();
+                        interrupted.complete(Thread.currentThread().isInterrupted());
+                    } catch (InterruptedException stopped) {
+                        interrupted.complete(true);
+                    }
+                }));
+                requireControl(training, JButton.class, "Train").doClick(0);
+                requireControl(frame, JToggleButton.class, "Generate").doClick(0);
+                assertFalse(training.isVisible());
+            });
+            finishTraining.countDown();
+            assertFalse(interrupted.get(5, TimeUnit.SECONDS));
+        } finally {
+            finishTraining.countDown();
+            SwingUtilities.invokeAndWait(frame::dispose);
+        }
     }
 
     @ParameterizedTest
@@ -63,10 +101,36 @@ class GenerateTextAppTest {
                 requireLabel(frame, heading);
                 assertNull(findControl(frame, JToggleButton.class, "Train"));
                 assertNull(findControl(frame, JToggleButton.class, "Generate"));
+                assertEquals(training ? JFrame.DISPOSE_ON_CLOSE : JFrame.DO_NOTHING_ON_CLOSE,
+                        frame.getDefaultCloseOperation());
+                frame.dispatchEvent(new WindowEvent(frame, WindowEvent.WINDOW_CLOSING));
+                assertFalse(frame.isDisplayable());
             } finally {
                 frame.dispose();
             }
         });
+    }
+
+    @Test
+    void closingWhileTrainingInterruptsTheWorker() throws Exception {
+        assumeFalse(GraphicsEnvironment.isHeadless(), "Requires a Swing display");
+        JFrame frame = onEdt(() -> new AppBuilder().addTrainingView().addTrainModelUseCase().build());
+        CompletableFuture<Void> stopped = new CompletableFuture<>();
+        try {
+            SwingUtilities.invokeAndWait(() -> {
+                requireLabel(frame, "Idle").addPropertyChangeListener("text", event -> {
+                    if ("Stopped".equals(event.getNewValue())) {
+                        stopped.complete(null);
+                    }
+                });
+                requireControl(frame, JButton.class, "Train").doClick(0);
+                assertEquals(JFrame.DISPOSE_ON_CLOSE, frame.getDefaultCloseOperation());
+                frame.dispatchEvent(new WindowEvent(frame, WindowEvent.WINDOW_CLOSING));
+            });
+            stopped.get(5, TimeUnit.SECONDS);
+        } finally {
+            SwingUtilities.invokeAndWait(frame::dispose);
+        }
     }
 
     @ParameterizedTest(name = "Launch with Hamlet demo model: {0}")
@@ -119,6 +183,7 @@ class GenerateTextAppTest {
             });
 
             String output = result.get(5, TimeUnit.SECONDS);
+            assertEquals(demo, onEdt(() -> requireControl(frame, JButton.class, "Save Output").isEnabled()));
             if (demo) {
                 // Any one complete phrase is a valid result from the random sampler.
                 assertTrue(List.of(
