@@ -3,6 +3,10 @@ package view;
 import app.AppBuilder;
 import app.GenerateTextDemo;
 import app.Main;
+import entities.Corpus;
+import entities.CorpusSource;
+import entities.SourceType;
+
 import interface_adapter.train_model.TrainModelController;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -114,8 +118,9 @@ class GenerateTextAppTest {
     @Test
     void closingWhileTrainingInterruptsTheWorker() throws Exception {
         assumeFalse(GraphicsEnvironment.isHeadless(), "Requires a Swing display");
-        JFrame frame = onEdt(() -> new AppBuilder().addTrainingView().addTrainModelUseCase().build());
-        CompletableFuture<Void> stopped = new CompletableFuture<>();
+        // The shared corpus starts empty, so give training enough text to keep running until the window closes.
+        Corpus corpus = new Corpus(List.of(new CorpusSource("test", SourceType.LOCAL_FILE, "abcdefgh ".repeat(500))));
+        JFrame frame = onEdt(() -> new AppBuilder().addTrainingView().addTrainModelUseCase(() -> corpus).build());        CompletableFuture<Void> stopped = new CompletableFuture<>();
         try {
             SwingUtilities.invokeAndWait(() -> {
                 requireLabel(frame, "Idle").addPropertyChangeListener("text", event -> {
