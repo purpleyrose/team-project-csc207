@@ -34,17 +34,25 @@ public class LoadCorpusInteractorTest {
     }
 
     /**
-     * Checks that a short file leaves the previous corpus in place.
+     * Checks that a short file is rejected when the corpus is empty.
      */
     @Test
-    void keepsPreviousCorpusWhenTextIsTooShort(){
-        interactor.execute(new LoadCorpusInputData(List.of(firstFile, secondFile)));
+    void rejectsShortFileCorpusIsEmpty(){
         Corpus previousCorpus = store.getCorpus();
 
         interactor.execute(new LoadCorpusInputData(List.of(shortFile)));
 
         assertEquals(previousCorpus, store.getCorpus());
         assertEquals("The corpus must contain nonblank text and be at least 20 characters long.", presenter.error);
+    }
+
+    @Test
+    void addsShortFileWhenCombinedCorpusIsLongeNOUGH(){
+        interactor.execute(new LoadCorpusInputData(List.of(firstFile, secondFile)));
+        interactor.execute(new LoadCorpusInputData(List.of(shortFile)));
+
+        assertEquals("First corpus\nSecond corpus\nHi", store.getCorpus().getFullText());
+        assertEquals(3, presenter.outputData.getFileCount());
     }
 
     /**
@@ -61,19 +69,55 @@ public class LoadCorpusInteractorTest {
         assertEquals("Could not read missing.txt.", presenter.error);
     }
 
+    /**
+     * Checks that a removed file stays in history and can be added back one.
+     */
+    @Test
+    void canRemoveAndReAddFileFromHistory(){
+        interactor.execute(new LoadCorpusInputData(List.of(firstFile, secondFile)));
+
+        interactor.execute(new LoadCorpusInputData(0));
+
+        assertEquals(List.of("second.txt"), presenter.outputData.getSourceNames());
+        assertEquals("Second corpus", store.getCorpus().getFullText());
+        assertEquals(2, presenter.outputData.getUploadHistory().size());
+
+        Path savedPath = presenter.outputData.getUploadHistory().get(0).getPath();
+        interactor.execute(new LoadCorpusInputData(List.of(savedPath)));
+
+        assertEquals(List.of("second.txt", "first.txt"), presenter.outputData.getSourceNames());
+        assertEquals("Second corpus\nFirst corpus", store.getCorpus().getFullText());
+        assertEquals(2, presenter.outputData.getUploadHistory().size());
+    }
+
+    /**
+     * Checks that selecting an already-active file leaves the corpus unchanged.
+     */
+    @Test
+    void reportDuplicateFileWithoutChangingCorpus(){
+        interactor.execute(new LoadCorpusInputData(List.of(firstFile, secondFile)));
+        Corpus previousCorpus = store.getCorpus();
+
+        interactor.execute(new LoadCorpusInputData(List.of(firstFile)));
+
+        assertEquals(previousCorpus, store.getCorpus());
+        assertEquals("Those files are already in the corpus", presenter.error);
+    }
+
     private class FakeReader implements CorpusFileReader{
 
         @Override
         public String readFile(Path path) throws IOException {
-            if(path.equals(firstFile)){
+            Path normalizedPath = path.toAbsolutePath().normalize();
+            if(normalizedPath.equals(firstFile.toAbsolutePath().normalize())){
                 return "First corpus";
             }
 
-            if(path.equals(secondFile)){
+            if(normalizedPath.equals(secondFile.toAbsolutePath().normalize())){
                 return "Second corpus";
             }
 
-            if(path.equals(shortFile)){
+            if(normalizedPath.equals(shortFile.toAbsolutePath().normalize())){
                 return "Hi";
             }
 

@@ -1,6 +1,5 @@
 package use_case.load_corpus;
 
-import javax.xml.transform.Source;
 import java.util.ArrayList;
 import java.util.List;
 import java.nio.file.Path;
@@ -15,8 +14,8 @@ public class LoadCorpusOutputData {
     private List<Source> activeSources = List.of();
     private List<Source> uploadHistory = List.of();
     private boolean readyToTrain;
-    public int fileCount;
-    public int textLength;
+    private int fileCount;
+    private int textLength;
 
     public LoadCorpusOutputData(int fileCount, int textLength, List<String> sourceNames, String preview, long uniqueCharacters) {
         this.fileCount = fileCount;

@@ -76,12 +76,11 @@ public class LoadCorpusPanel extends JPanel{
         JTextField searchField = new JTextField();
         searchField.setFont(Theme.sans(Font.PLAIN, 14f));
 
-        DefaultListModel<String> searchResults = new DefaultListModel<>();
-        JList<String> historyList = new JList<>(searchResults);
-        historyList.setFixedCellHeight(28);
-        historyList.setFont(Theme.sans(Font.PLAIN, 14f));
+        JPanel historyRows = new JPanel();
+        historyRows.setLayout(new BoxLayout(historyRows, BoxLayout.Y_AXIS));
+        historyRows.setBackground(Theme.SURFACE);
 
-        JScrollPane historyScroll = new JScrollPane(historyList);
+        JScrollPane historyScroll = new JScrollPane(historyRows);
         historyScroll.setPreferredSize(new Dimension(0, 140));
         historyScroll.setBorder(BorderFactory.createLineBorder(Theme.BORDER));
 
@@ -92,6 +91,7 @@ public class LoadCorpusPanel extends JPanel{
         search.setOpaque(false);
         search.add(searchLabel, BorderLayout.NORTH);
         search.add(searchField, BorderLayout.CENTER);
+
         search.add(historyScroll, BorderLayout.SOUTH);
 
         JPanel fileContent = new JPanel(new BorderLayout(0, 20));
@@ -105,17 +105,17 @@ public class LoadCorpusPanel extends JPanel{
         searchField.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent event) {
-                refreshSearch(searchField.getText(), currentCorpus[0], searchResults);
+                refreshSearch(searchField.getText(), currentCorpus[0], historyRows, controller);
             }
 
             @Override
             public void removeUpdate(DocumentEvent event) {
-                refreshSearch(searchField.getText(), currentCorpus[0], searchResults);
+                refreshSearch(searchField.getText(), currentCorpus[0], historyRows, controller);
             }
 
             @Override
             public void changedUpdate(DocumentEvent event) {
-                refreshSearch(searchField.getText(), currentCorpus[0], searchResults);
+                refreshSearch(searchField.getText(), currentCorpus[0], historyRows, controller);
             }
         });
 
@@ -267,7 +267,7 @@ public class LoadCorpusPanel extends JPanel{
                     readyBadge.setColors(Theme.BACKGROUND, null);
                 }
 
-                refreshSearch(searchField.getText(), corpus, searchResults);
+                refreshSearch(searchField.getText(), corpus, historyRows, controller);
 
             }
         });
@@ -303,20 +303,110 @@ public class LoadCorpusPanel extends JPanel{
         return tile;
     }
 
-    private static void refreshSearch(String query, LoadCorpusOutputData corpus, DefaultListModel<String> results){
-        results.clear();
-        if(corpus == null){
-            return;
-        }
+    /**
+     * Shows uploaded files that match the search by filename, author, or file contents.
+     *
+     * @param query the text entered in the search box
+     * @param corpus the current corpus summary and upload history
+     * @param rows the panel that displays the search results
+     * @param controller the controller used to add a file back to the corpus
+     */
+    private static void refreshSearch(String query, LoadCorpusOutputData corpus, JPanel rows, LoadCorpusController controller) {
+        rows.removeAll();
 
-        String search = query.trim().toLowerCase();
-        for(LoadCorpusOutputData.Source source : corpus.getUploadHistory()){
-            String name = source.getName().toLowerCase();
-            String text = source.getText().toLowerCase();
-            if(name.contains(search) || text.contains(search)){
-                boolean active = corpus.getActiveSources().contains(source);
-                results.addElement(source.getName() + (active ? "" : " (Not in corpus)"));
+        if (corpus != null) {
+            String search = query.trim().toLowerCase();
+
+            for(LoadCorpusOutputData.Source source : corpus.getUploadHistory()){
+                String author = readAuthor(source.getText());
+                boolean authorMatches = !"Unknown author".equals(author) && author.toLowerCase().contains(search);
+
+                if(source.getName().toLowerCase().contains(search) || authorMatches || source.getText().toLowerCase().contains(search)){
+                    JPanel row = new JPanel(new BorderLayout(12, 0));
+                    row.setOpaque(false);
+                    row.setBorder(BorderFactory.createEmptyBorder(6, 4, 6, 4));
+
+                    JPanel labels = new JPanel(new BorderLayout(0, 3));
+                    labels.setOpaque(false);
+                    labels.add(new JLabel(source.getName()), BorderLayout.NORTH);
+                    labels.add(Theme.caption(author), BorderLayout.SOUTH);
+                    row.add(labels, BorderLayout.CENTER);
+
+                    if(corpus.getActiveSources().contains(source)){
+                        JLabel added = Theme.caption("Added √");
+                        added.setForeground(Theme.SUCCESS);
+                        row.add(added, BorderLayout.EAST);
+                    }else{
+                        FlatButton add = new FlatButton("Add", false);
+                        add.setFont(Theme.sans(Font.BOLD, 12f));
+                        add.setBorder(BorderFactory.createEmptyBorder());
+                        add.setPreferredSize(new Dimension(52, 24));
+                        add.addActionListener(event -> controller.execute(List.of(source.getPath())));
+
+                        JPanel buttonSlot = new JPanel(new GridBagLayout());
+                        buttonSlot.setOpaque(false);
+                        buttonSlot.add(add);
+                        row.add(buttonSlot, BorderLayout.EAST);
+                    }
+
+                    rows.add(Theme.fixHeight(row));
+                }
             }
         }
+
+        rows.revalidate();
+        rows.repaint();
+
+    }
+
+    /**
+     * Reads a byline or looks for a standalone author name below the title.
+     *
+     * @param text the contents of the uploaded file
+     * @return the author's name, or "Unknown author" if no name is found
+     */
+    private static String readAuthor(String text){
+        String[] lines = text.split("\\R", 11);
+        String lineAfterTitle = "";
+        boolean foundTitle = false;
+
+        for(int i=0; i <Math.min(10, lines.length); i++){
+            String line = lines[i].trim();
+            if(line.isEmpty()){
+                continue;
+            }
+
+            if(line.regionMatches(true, 0, "by ", 0, 3)){
+                String name = line.substring(3).trim();
+                if(!name.isEmpty()){
+                    return name;
+                }
+            }
+
+            if(!foundTitle){
+                foundTitle = true;
+            }else if(lineAfterTitle.isEmpty()){
+                lineAfterTitle = line;
+            }
+        }
+
+        String[] words = lineAfterTitle.split(" ");
+        int wordCount = 0;
+        boolean allWordsStartWithCapital = true;
+
+        for(String word : words){
+            if(!word.isEmpty()){
+                wordCount++;
+                if(!Character.isUpperCase(word.charAt(0))){
+                    allWordsStartWithCapital = false;
+                }
+            }
+        }
+
+        if(wordCount >= 2 && allWordsStartWithCapital && ! lineAfterTitle.startsWith("Chapter ")){
+            return lineAfterTitle;
+        }
+
+        return "Unknown author";
     }
 }

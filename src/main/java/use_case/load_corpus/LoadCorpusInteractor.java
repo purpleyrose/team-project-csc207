@@ -61,18 +61,18 @@ public class LoadCorpusInteractor implements LoadCorpusInputBoundary {
         }
 
         if(loadedSources.isEmpty()){
-            return;
-        }
-
-        Corpus newCorpus = buildCorpus(loadedSources);
-        if(!newCorpus.isLargeEnoughToTrain()){
-            presenter.prepareFailView("The corpus must contain nonblank text and be at least " + minimumLength + " characters long.");
+            presenter.prepareFailView("Those files are already in the corpus");
             return;
         }
 
         List<LoadCorpusOutputData.Source> combinedSources = new ArrayList<>(activeSources);
         combinedSources.addAll(loadedSources);
         Corpus corpus = buildCorpus(combinedSources);
+
+        if(!corpus.isLargeEnoughToTrain()){
+            presenter.prepareFailView("The corpus must contain nonblank text and be at least " + minimumLength + " characters long.");
+            return;
+        }
 
         activeSources.clear();
         activeSources.addAll(combinedSources);
@@ -124,7 +124,7 @@ public class LoadCorpusInteractor implements LoadCorpusInputBoundary {
         int previewEnd = text.codePoints().limit(600).map(Character::charCount).sum();
         String preview = text.substring(0, previewEnd);
         if(previewEnd < text.length()){
-            preview += "-";
+            preview += "...";
         }
 
         store.setActiveCorpus(corpus);

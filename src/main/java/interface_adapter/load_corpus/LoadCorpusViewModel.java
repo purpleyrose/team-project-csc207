@@ -29,9 +29,9 @@ public class LoadCorpusViewModel {
     }
 
     /**
-     * Updates the status message and notifies the panel when it changes.
+     * Stores the updated corpus summary adn notifies listeners.
      *
-     * @param corpus the summary of the loaded corpus, including filenames, character counts, and a text preview
+     * @param corpus the latest corpus , which includes its sources, stats, and preview
      */
     public void setCorpus(LoadCorpusOutputData corpus){
         LoadCorpusOutputData oldCorpus = this.corpus;

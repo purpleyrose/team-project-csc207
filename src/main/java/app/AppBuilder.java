@@ -169,8 +169,6 @@ public class AppBuilder {
 
         JPanel navigation = new JPanel(new FlowLayout(FlowLayout.LEADING, 12, 8));
         navigation.setBackground(Theme.BACKGROUND);
-        navigation.add(train);
-        navigation.add(generate);
 
         if(loadCorpusPanel != null){
             JToggleButton loadCorpus = new JToggleButton("Corpus");
