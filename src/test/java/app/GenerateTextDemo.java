@@ -34,6 +34,7 @@ public final class GenerateTextDemo {
                     .addTrainModelUseCase()
                     .addGenerateTextView()
                     .addGenerateTextUseCase(() -> Optional.of(model))
+                    .addExportTextUseCase()
                     .build();
             app.setVisible(true);
         });

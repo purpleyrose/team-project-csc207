@@ -25,6 +25,7 @@ public final class Main {
                     .addGenerateTextView()
                     .addGenerateTextUseCase(Optional::empty)
                     .addLoadCorpus()
+                    .addExportTextUseCase()
                     .build();
             app.setVisible(true);
         });
