@@ -22,6 +22,8 @@ public final class Main {
                     .addTrainModelUseCase()
                     .addGenerateTextView()
                     .addGenerateTextUseCase()
+                    .addGenerateTextUseCase(Optional::empty)
+                    .addLoadCorpus()
                     .addExportTextUseCase()
                     .build();
             app.setVisible(true);

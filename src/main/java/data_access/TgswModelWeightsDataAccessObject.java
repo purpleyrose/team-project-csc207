@@ -23,18 +23,26 @@ import java.util.zip.CheckedOutputStream;
 
 import entities.Model;
 import entities.ModelConfig;
+import entities.ModelFactory;
 import entities.Tokenizer;
+import entities.TokenizerFactory;
 import torch.Tensor;
+import torch.TensorFactory;
+import use_case.save_load_model.InvalidWeightFileException;
 import use_case.save_load_model.ModelWeightsDataAccessInterface;
 
 /**
- * Saves models in the version 1 {@code .tgsw} binary format described in
- * {@code docs/weight-format.md}.
+ * Saves and loads models in the version 1 {@code .tgsw} binary format described
+ * in {@code docs/weight-format.md}. Loading is delegated to {@link TgswModelReader}.
  *
- * <p>This is the only class that knows about the byte layout, string encoding,
- * or checksum. The model is read exactly once into a snapshot, which is
- * validated and then written, so the file always matches what was checked even
- * if the model changes during the save. Files are written to a temporary file
+ * <p>Together with that reader, this is the only class that knows about the byte layout, string encoding,
+ * or checksum. The model's structure (config, tokenizer, parameter names and
+ * shapes) is read exactly once into a snapshot and validated before anything is
+ * written, so the file matches what was checked even if the model changes
+ * during the save. Tensor data is read while writing, to avoid holding a second
+ * copy of every weight; this relies on {@code Tensor} being immutable. If a
+ * tensor's data does not match its shape, the save fails with
+ * {@link IllegalArgumentException}. Files are written to a temporary file
  * in the same directory and then moved into place, so a failed save never
  * leaves a partial file at the target path.</p>
  *
@@ -61,6 +69,48 @@ public class TgswModelWeightsDataAccessObject implements ModelWeightsDataAccessI
 
     static final String TOKENIZER_CHAR = "char";
     static final String TOKENIZER_BPE = "bpe";
+
+    // Config keys, shared by the writer and TgswModelReader.
+    static final String KEY_ARCHITECTURE = "architecture";
+    static final String KEY_VOCAB_SIZE = "vocab_size";
+    static final String KEY_CONTEXT_LENGTH = "context_length";
+    static final String KEY_D_MODEL = "d_model";
+    static final String KEY_N_LAYERS = "n_layers";
+    static final String KEY_N_HEADS = "n_heads";
+    static final String KEY_D_FF = "d_ff";
+    static final String KEY_LEARNING_RATE = "learning_rate";
+    static final String KEY_TRAIN_STEPS = "train_steps";
+    static final String KEY_FINAL_LOSS = "final_loss";
+    static final String KEY_CORPUS_NAME = "corpus_name";
+
+    private final TgswModelReader reader;
+
+    /**
+     * Creates a DAO that uses the given factories to rebuild loaded models.
+     *
+     * @param modelFactory     builds an empty model of the saved architecture
+     * @param tokenizerFactory rebuilds the saved tokenizer
+     * @param tensorFactory    creates the saved weight tensors
+     */
+    public TgswModelWeightsDataAccessObject(ModelFactory modelFactory, TokenizerFactory tokenizerFactory,
+                                            TensorFactory tensorFactory) {
+        this.reader = new TgswModelReader(
+                Objects.requireNonNull(modelFactory, "modelFactory"),
+                Objects.requireNonNull(tokenizerFactory, "tokenizerFactory"),
+                Objects.requireNonNull(tensorFactory, "tensorFactory"));
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The whole file is read into memory, which keeps size checks and the
+     * checksum simple; saved models are small enough for this.</p>
+     */
+    @Override
+    public Model load(String path) throws IOException, InvalidWeightFileException {
+        Objects.requireNonNull(path, "path");
+        return reader.read(Files.readAllBytes(Paths.get(path)));
+    }
 
     @Override
     public void save(String path, Model model) throws IOException {
@@ -98,7 +148,8 @@ public class TgswModelWeightsDataAccessObject implements ModelWeightsDataAccessI
     /**
      * Everything to be written, read from the model exactly once and already
      * validated. Only rules that hold for every model architecture are checked;
-     * shape rules that depend on the architecture belong to the loader.
+     * shape rules that depend on the architecture are checked by
+     * {@code Model.loadParameters} when loading.
      */
     private static final class Snapshot {
         final List<ConfigEntry> config;
@@ -236,33 +287,37 @@ public class TgswModelWeightsDataAccessObject implements ModelWeightsDataAccessI
      */
     private static List<ConfigEntry> configEntries(ModelConfig config) {
         List<ConfigEntry> entries = new ArrayList<>();
-        entries.add(requiredInt("vocab_size", config.getVocabSize()));
-        entries.add(requiredInt("context_length", config.getContextLength()));
-        entries.add(requiredInt("d_model", config.getDModel()));
-        entries.add(requiredInt("n_layers", config.getNLayers()));
-        entries.add(requiredInt("n_heads", config.getNHeads()));
-        entries.add(requiredInt("d_ff", config.getDFf()));
+        String architecture =
+                Objects.requireNonNull(config.getArchitecture(), "config.getArchitecture()");
+        requireWellFormed(architecture, "Config value '" + KEY_ARCHITECTURE + "'");
+        entries.add(ConfigEntry.str(KEY_ARCHITECTURE, architecture));
+        entries.add(nonNegativeInt(KEY_VOCAB_SIZE, config.getVocabSize()));
+        entries.add(nonNegativeInt(KEY_CONTEXT_LENGTH, config.getContextLength()));
+        entries.add(nonNegativeInt(KEY_D_MODEL, config.getDModel()));
+        entries.add(nonNegativeInt(KEY_N_LAYERS, config.getNLayers()));
+        entries.add(nonNegativeInt(KEY_N_HEADS, config.getNHeads()));
+        entries.add(nonNegativeInt(KEY_D_FF, config.getDFf()));
 
         OptionalDouble learningRate =
                 Objects.requireNonNull(config.getLearningRate(), "config.getLearningRate()");
         if (learningRate.isPresent()) {
-            entries.add(ConfigEntry.f32("learning_rate", (float) learningRate.getAsDouble()));
+            entries.add(ConfigEntry.f32(KEY_LEARNING_RATE, (float) learningRate.getAsDouble()));
         }
         OptionalInt trainSteps =
                 Objects.requireNonNull(config.getTrainSteps(), "config.getTrainSteps()");
         if (trainSteps.isPresent()) {
-            entries.add(requiredInt("train_steps", trainSteps.getAsInt()));
+            entries.add(nonNegativeInt(KEY_TRAIN_STEPS, trainSteps.getAsInt()));
         }
         OptionalDouble finalLoss =
                 Objects.requireNonNull(config.getFinalLoss(), "config.getFinalLoss()");
         if (finalLoss.isPresent()) {
-            entries.add(ConfigEntry.f32("final_loss", (float) finalLoss.getAsDouble()));
+            entries.add(ConfigEntry.f32(KEY_FINAL_LOSS, (float) finalLoss.getAsDouble()));
         }
         Optional<String> corpusName =
                 Objects.requireNonNull(config.getCorpusName(), "config.getCorpusName()");
         if (corpusName.isPresent()) {
-            requireWellFormed(corpusName.get(), "Config value 'corpus_name'");
-            entries.add(ConfigEntry.str("corpus_name", corpusName.get()));
+            requireWellFormed(corpusName.get(), "Config value '" + KEY_CORPUS_NAME + "'");
+            entries.add(ConfigEntry.str(KEY_CORPUS_NAME, corpusName.get()));
         }
         return entries;
     }
@@ -272,7 +327,7 @@ public class TgswModelWeightsDataAccessObject implements ModelWeightsDataAccessI
      * because simpler architectures may not use every size (for example, a
      * bigram model has no attention heads).
      */
-    private static ConfigEntry requiredInt(String key, int value) {
+    private static ConfigEntry nonNegativeInt(String key, int value) {
         if (value < 0) {
             throw new IllegalArgumentException("Config value '" + key
                     + "' must not be negative, got " + value);
@@ -417,7 +472,7 @@ public class TgswModelWeightsDataAccessObject implements ModelWeightsDataAccessI
                 expected *= dim;
             }
             if (data.length != expected) {
-                throw new IllegalStateException("Tensor '" + t.name + "' has " + data.length
+                throw new IllegalArgumentException("Tensor '" + t.name + "' has " + data.length
                         + " elements but its shape needs " + expected);
             }
 

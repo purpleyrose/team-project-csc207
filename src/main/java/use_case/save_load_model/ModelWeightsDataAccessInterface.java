@@ -24,4 +24,14 @@ public interface ModelWeightsDataAccessInterface {
      *                                  match its configured vocabulary size)
      */
     void save(String path, Model model) throws IOException;
+
+    /**
+     * Loads a model previously written by {@link #save}.
+     *
+     * @param path the file to read
+     * @return the loaded model
+     * @throws IOException                 if the file cannot be read
+     * @throws InvalidWeightFileException  if the file's contents are not a valid model
+     */
+    Model load(String path) throws IOException, InvalidWeightFileException;
 }

@@ -1,6 +1,5 @@
 package entities;
 
-
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
