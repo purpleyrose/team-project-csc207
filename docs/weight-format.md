@@ -106,7 +106,7 @@ Keys an architecture doesn't use are written as `0` (a bigram model has no block
 | `final_loss` | `f32` | loss at the end of training |
 | `corpus_name` | `str` | human-readable corpus description |
 
-Readers must **ignore unknown keys**, so new optional keys can be added without a version bump. Entries can be in any order.
+Readers must **ignore unknown keys**, so new optional keys can be added without a version bump. An optional key with an unexpected type tag is treated as absent. Entries can be in any order.
 
 ### 2.3 Tokenizer
 
@@ -195,21 +195,30 @@ A loader must reject the file, throwing an `InvalidWeightFileException` with a c
 | # | Condition | Example message |
 |---|---|---|
 | 1 | First 4 bytes are not `TGSW` | `Not a .tgsw file` |
-| 2 | `version` is greater than the latest supported version | `Unsupported .tgsw version 2 (max supported: 1)` |
-| 3 | A required config key is missing or has the wrong type tag | `Missing required config key 'd_model'` |
+| 2 | `version` is not a supported version | `Unsupported .tgsw version 2 (max supported: 1)` |
+| 3 | A required config key is missing or has the wrong type tag | `Missing required config key 'd_model'` / `Config key 'd_model' has the wrong type` |
 | 4 | Tokenizer vocab size ≠ config `vocab_size` | `Tokenizer has 80 tokens but vocab_size is 96` |
 | 5 | Unknown tokenizer type | `Unknown tokenizer type 'word'` |
-| 6 | A tensor has rank < 1 or any dimension < 1 | `Tensor 'embed.token' has invalid shape [0, 64]` |
+| 6 | A tensor has rank < 1 or any dimension < 1 | `Tensor 'embed.token' has invalid rank 0` / `Tensor 'embed.token' has invalid shape [0, 64]` |
 | 7 | Two tensors share a name | `Duplicate tensor 'lm_head.weight'` |
 | 8 | A model parameter has no tensor in the file, or the file has a tensor the model doesn't | `Missing tensor 'blocks.1.ln2.beta'` / `Unexpected tensor 'foo'` |
 | 9 | A tensor's shape doesn't match the parameter's expected shape | `Shape mismatch for 'embed.token': file [96, 64], model [96, 128]` |
 | 10 | The file ends early | `File is truncated` |
 | 11 | Bytes remain after the footer | `Unexpected data after footer` |
 | 12 | CRC32 doesn't match | `Checksum mismatch: file is corrupted` |
-| 13 | Unknown architecture | Unknown architecture 'lstm' |
+| 13 | Unknown architecture | `Unknown architecture 'lstm'` |
+| 14 | A config entry has an unknown type tag (its size is unknown, so it cannot be skipped) | `Unknown config type tag 7 for key 'future'` |
+| 15 | Two config entries share a key | `Duplicate config key 'd_model'` |
 
+The DAO does not decide which architectures, tokenizers or weights are valid; the entities that own them do:
 
-Rules 8 and 9 are checked by `Model.loadParameters`. The DAO catches its `IllegalArgumentException` and rethrows it as an `InvalidWeightFileException`, keeping the message.
+- Rule 13 is checked by `ModelFactory.create`.
+- Rules 8 and 9 are checked by `Model.loadParameters`.
+- Whether the tokens and merges form a valid tokenizer (for example, merge IDs within the vocabulary) is checked by `TokenizerFactory.create`.
+
+The DAO catches the `IllegalArgumentException` any of these throw and rethrows it as an `InvalidWeightFileException`, keeping the message.
+
+The checksum is verified before any content checks (rules 3, 4, 13 and later), so a corrupted file is reported as corrupted rather than with a misleading content error.
 
 
 Genuine I/O failures (file not found, permission denied) should stay `IOException`s. `InvalidWeightFileException` is only for "the file exists but its contents are wrong."
@@ -227,8 +236,10 @@ use_case/save_load_model/
         Model load(String path) throws IOException, InvalidWeightFileException
 
 data_access/
-    TgswModelWeightsDataAccessObject  ← implements the interface; the ONLY class
-                                        that knows about bytes, CRC32, or this spec
+    TgswModelWeightsDataAccessObject  ← implements the interface and writes files
+    TgswModelReader                   ← package-private; reads files for the DAO
+                                        (these two are the ONLY classes that know
+                                        about bytes, CRC32, or this spec)
 ```
 
 The interactors never see bytes. They just call `save` / `load`. If we ever change formats, only the DAO changes.
@@ -240,25 +251,30 @@ The DAO needs these from the entities. They should be agreed on early so Save/Lo
 - **`Model.parameters()`** → `Map<String, Tensor>` (use a `LinkedHashMap` so the order is stable).
 - **`Model.config()`** → the hyperparameters object holding the required config keys.
 - **`Model.tokenizer()`** → exposes the type, the tokens in ID order, and (for BPE) the merges.
+- **`TokenizerFactory.create(type, tokens, merges)`** → rebuilds a working tokenizer from the saved vocabulary.
 - **`ModelFactory.create(config, tokenizer, seed)`** → builds an empty model of the config's architecture, then **`Model.loadParameters(weights)`** fills in the saved weights and checks rules 8 and 9.
-- **`Tensor` raw data access.** Writing a tensor with `get(int...)` on every element works but is slow. We should add something like `float[] toArray()` (returns a copy, row-major) to `Tensor`, plus a factory method to build a tensor from an array and shape.
+- **`Tensor.toArray()`** (a row-major copy) for writing, and **`TensorFactory.create(data, shape)`** for building tensors when loading.
+
+The three factories are passed to the DAO's constructor.
 
 ---
 
 ## 5. Test Checklist
 
-- [ ] **Round trip:** save a small model, load it back, and assert every config value, every token, and every tensor (shape and every float) is equal.
-- [ ] Header bytes of a saved file are exactly `54 47 53 57 00 00 00 01 00 00 00 00`.
-- [ ] Wrong magic → rejected (rule 1).
-- [ ] Version `2` → rejected (rule 2).
-- [ ] Missing required config key → rejected (rule 3).
-- [ ] Unknown config key → **accepted** and ignored.
-- [ ] Tokenizer/vocab size mismatch → rejected (rule 4).
-- [ ] Missing, extra, and wrong-shaped tensors → rejected (rules 8, 9).
-- [ ] File cut off halfway → rejected (rule 10).
-- [ ] Flip one byte in the middle → checksum mismatch (rule 12).
-- [ ] Tensors written in a shuffled order → still loads correctly.
-- [ ] Unknown `architecture` ==> rejected (rule 13).
+- [x] **Round trip:** save a small model, load it back, and assert every config value, every token, and every tensor (shape and every float) is equal.
+- [x] Header bytes of a saved file are exactly `54 47 53 57 00 00 00 01 00 00 00 00`.
+- [x] Wrong magic → rejected (rule 1).
+- [x] Version `2` → rejected (rule 2).
+- [x] Missing required config key → rejected (rule 3).
+- [x] Unknown config key → **accepted** and ignored.
+- [x] Tokenizer/vocab size mismatch → rejected (rule 4).
+- [x] Missing, extra, and wrong-shaped tensors → rejected (rules 8, 9).
+- [x] File cut off halfway → rejected (rule 10).
+- [x] Flip one byte in the middle → checksum mismatch (rule 12).
+- [x] Tensors written in a shuffled order → still loads correctly.
+- [x] Unknown `architecture` ==> rejected (rule 13).
+
+Save tests are in `TgswModelWeightsDataAccessObjectTest`; load tests are in `TgswModelWeightsDataAccessObjectLoadTest`.
 
 ---
 
