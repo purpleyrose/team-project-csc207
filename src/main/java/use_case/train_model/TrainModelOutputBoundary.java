@@ -28,4 +28,10 @@ public interface TrainModelOutputBoundary {
      * @param errorMessage a message describing the reason for the training failure
      */
     void prepareFailureView(String errorMessage);
+
+    /**
+     * Prepares the view for a run the user stopped before it finished. The
+     * last progress update already holds the step and loss reached.
+     */
+    void prepareStoppedView();
 }

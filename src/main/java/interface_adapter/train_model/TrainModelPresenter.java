@@ -85,4 +85,20 @@ public class TrainModelPresenter implements TrainModelOutputBoundary {
         state.setErrorMessage(errorMessage);
         trainingViewModel.fireStateChanged();
     }
+
+    /**
+     * Updates the training state to show that the user stopped training.
+     *
+     * <p>The state is marked as {@link TrainingStatus#STOPPED}. The step, loss
+     * and loss history from the last progress update are kept, so the screen
+     * shows how far the run got. Observers of the view model are then notified.</p>
+     */
+    @Override
+    public void prepareStoppedView() {
+        TrainingState state = trainingViewModel.getState();
+        state.setStatus(TrainingStatus.STOPPED);
+        trainingViewModel.fireStateChanged();
+    }
+
+
 }

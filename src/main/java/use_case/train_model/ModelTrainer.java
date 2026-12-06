@@ -5,6 +5,9 @@ import entities.Corpus;
 /**
  * Defines a trainer capable of training a model using a provided corpus and
  * training configuration data.
+ *
+ * <p>Implementations must stop early, and return the loss reached so far, when
+ * the calling thread is interrupted. That is how the Stop button works.</p>
  */
 public interface ModelTrainer {
 

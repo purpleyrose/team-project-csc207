@@ -15,5 +15,9 @@ public class CorpusSource {
         this.text = text;
     }
 
+    public String getText(){
+        return text;
+    }
+
 
 }
