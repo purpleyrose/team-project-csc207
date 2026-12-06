@@ -116,11 +116,22 @@ public class AppBuilder {
      * @throws IllegalStateException if {@link #addTrainingView()} has not been called
      */
     public AppBuilder addTrainModelUseCase() {
+        return addTrainModelUseCase(corpusStore);
+    }
+
+    /**
+     * Adds the Train Model use case, training on the corpus from the given source.
+     *
+     * @param corpusSource where Train Model reads the corpus from
+     * @return this builder
+     * @throws IllegalStateException if {@link #addTrainingView()} has not been called
+     */
+    public AppBuilder addTrainModelUseCase(TrainModelDataAccessInterface corpusSource) {
         if (trainingView == null) {
             throw new IllegalStateException("Call addTrainingView() before addTrainModelUseCase()");
         }
         TrainModelOutputBoundary presenter = new TrainModelPresenter(trainingViewModel);
-        TrainModelInteractor interactor = new TrainModelInteractor(corpusStore, presenter, modelTrainer);
+        TrainModelInteractor interactor = new TrainModelInteractor(corpusSource, presenter, modelTrainer);
         trainingView.setTrainModelController(new TrainModelController(interactor));
         return this;
     }
@@ -133,7 +144,10 @@ public class AppBuilder {
      */
     public AppBuilder addGenerateTextUseCase() {
         return addGenerateTextUseCase(activeModelStore);
-     *Adds the Load Corpus screen and connects it to the shared corpus store.
+    }
+
+    /**
+     * Adds the Load Corpus screen and connects it to the shared corpus store.
      *
      * @return this builder
      */
@@ -147,7 +161,6 @@ public class AppBuilder {
         cardPanel.add(loadCorpusPanel, "loadCorpus");
         return this;
     }
-
     /**
      * Adds the Generate Text use case and connects it to the Generate Text view.
      *
