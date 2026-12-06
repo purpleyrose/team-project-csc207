@@ -21,7 +21,7 @@ import java.util.Random;
  * <p>Its only weight is a {@code [vocab, vocab]} table whose row {@code t} holds the
  * scores (logits) for which token comes after token {@code t}.</p>
  */
-public final class BigramModel implements Model {
+public final class BigramModel implements TrainableModel {
 
     /** Name of the score table, as saved in .tgsw files. */
     public static final String TABLE = "embed.token";
@@ -72,6 +72,7 @@ public final class BigramModel implements Model {
      * @param tokens the input token IDs
      * @return a {@code [tokens.length, vocab]} variable of scores, ready for cross-entropy
      */
+    @Override
     public Variable forward(int[] tokens) {
         return Variable.embedding(table.get(), tokens);
     }
@@ -91,6 +92,7 @@ public final class BigramModel implements Model {
      *
      * @return the parameters
      */
+    @Override
     public List<Parameter> trainableParameters() {
         return List.of(table);
     }
@@ -133,4 +135,6 @@ public final class BigramModel implements Model {
         }
         table.set(loaded);
     }
+
+
 }

@@ -48,13 +48,13 @@ public class TrainingView extends JPanel implements TrainingViewModelListener {
     private TrainModelController controller;
 
     /** Hyperparameter inputs. */
-    private final JTextField layersField = Theme.field("4");
+    private final JTextField layersField = Theme.field("2");
     private final JTextField headsField = Theme.field("4");
-    private final JTextField embeddingField = Theme.field("128");
-    private final JTextField contextField = Theme.field("256");
-    private final JTextField learningRateField = Theme.field("3e-4");
-    private final JTextField batchField = Theme.field("32");
-    private final JTextField stepsField = Theme.field("5000");
+    private final JTextField embeddingField = Theme.field("64");
+    private final JTextField contextField = Theme.field("32");
+    private final JTextField learningRateField = Theme.field("3e-3");
+    private final JTextField batchField = Theme.field("8");
+    private final JTextField stepsField = Theme.field("1500");
     private final JTextField seedField = Theme.field("207");
 
     /** Starts a run. */
