@@ -12,6 +12,7 @@ import java.util.OptionalInt;
 import entities.Model;
 import entities.ModelConfig;
 import entities.Tokenizer;
+import model.BasicModelConfig;
 import torch.Tensor;
 
 /** In-memory stand-ins shared by the Save and Load Model interactor tests. */
@@ -69,7 +70,8 @@ final class SaveLoadFakes {
         private final ModelConfig config;
 
         FakeModel(String architecture, int vocabSize, int contextLength) {
-            this.config = new FakeConfig(architecture, vocabSize, contextLength);
+            this.config = new BasicModelConfig(architecture, vocabSize, contextLength, 0, 0, 0, 0,
+                    OptionalDouble.empty(), OptionalInt.empty(), OptionalDouble.empty(), Optional.empty());
         }
 
         @Override
@@ -90,64 +92,6 @@ final class SaveLoadFakes {
         @Override
         public void loadParameters(Map<String, Tensor> parameters) {
             throw new UnsupportedOperationException();
-        }
-    }
-
-    /** Fixed sizes for {@link FakeModel}. */
-    private record FakeConfig(String architecture, int vocabSize, int contextLength) implements ModelConfig {
-        @Override
-        public int getVocabSize() {
-            return vocabSize;
-        }
-
-        @Override
-        public int getContextLength() {
-            return contextLength;
-        }
-
-        @Override
-        public int getDModel() {
-            return 0;
-        }
-
-        @Override
-        public int getNLayers() {
-            return 0;
-        }
-
-        @Override
-        public int getNHeads() {
-            return 0;
-        }
-
-        @Override
-        public int getDFf() {
-            return 0;
-        }
-
-        @Override
-        public OptionalDouble getLearningRate() {
-            return OptionalDouble.empty();
-        }
-
-        @Override
-        public OptionalInt getTrainSteps() {
-            return OptionalInt.empty();
-        }
-
-        @Override
-        public OptionalDouble getFinalLoss() {
-            return OptionalDouble.empty();
-        }
-
-        @Override
-        public Optional<String> getCorpusName() {
-            return Optional.empty();
-        }
-
-        @Override
-        public String getArchitecture() {
-            return architecture;
         }
     }
 }
