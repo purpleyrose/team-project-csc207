@@ -7,7 +7,8 @@ import interface_adapter.export_text.ExportTextPresenter;
 import interface_adapter.train_model.TrainModelController;
 import interface_adapter.train_model.TrainModelPresenter;
 import interface_adapter.train_model.TrainingViewModel;
-import trainer.FakeModelTrainer;
+import model.DefaultModelFactory;
+import trainer.BigramTrainer;
 import use_case.export_text.ExportTextInteractor;
 import use_case.train_model.ModelTrainer;
 import use_case.train_model.TrainModelDataAccessInterface;
@@ -45,9 +46,6 @@ import java.awt.FlowLayout;
  */
 public class AppBuilder {
 
-    /** Milliseconds the fake trainer waits between steps, so runs are visible. */
-    private static final long FAKE_STEP_DELAY_MS = 2;
-
     /** Holds every view; one is shown at a time. */
     private final CardLayout cardLayout = new CardLayout();
     /** The panel that the views are added to. */
@@ -56,7 +54,7 @@ public class AppBuilder {
     /** Where Train Model reads the corpus from. */
     private final TrainModelDataAccessInterface corpusDataAccess = new PlaceholderCorpusDataAccessObject();
     /** The trainer Train Model uses. Swap in the real trainer here. */
-    private final ModelTrainer modelTrainer = new FakeModelTrainer(FAKE_STEP_DELAY_MS);
+    private final ModelTrainer modelTrainer = new BigramTrainer(new DefaultModelFactory());
 
     /** The training view model, created by {@link #addTrainingView()}. */
     private TrainingViewModel trainingViewModel;
