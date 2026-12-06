@@ -23,6 +23,8 @@ public final class Main {
                     .addTrainModelUseCase()
                     .addGenerateTextView()
                     .addGenerateTextUseCase()
+                    .addGenerateTextUseCase(Optional::empty)
+                    .addExportTextUseCase()
                     .build();
             app.setVisible(true);
         });
