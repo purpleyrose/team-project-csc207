@@ -10,7 +10,6 @@ import interface_adapter.train_model.TrainModelPresenter;
 import interface_adapter.train_model.TrainingViewModel;
 import model.DefaultModelFactory;
 import trainer.LanguageModelTrainer;
-import trainer.BigramTrainer;
 import use_case.export_text.ExportTextInteractor;
 import use_case.train_model.ModelTrainer;
 import use_case.train_model.TrainModelDataAccessInterface;

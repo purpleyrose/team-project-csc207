@@ -11,8 +11,7 @@ public final class Main {
     }
 
     /**
-     * Builds the app and shows its window on the Swing thread. This launcher supplies
-     * an empty model source, so a valid Generate Text request reports a missing model.
+     * Builds the app and shows its window on the Swing thread.
      *
      * @param args unused
      */
@@ -23,7 +22,6 @@ public final class Main {
                     .addTrainModelUseCase()
                     .addGenerateTextView()
                     .addGenerateTextUseCase()
-                    .addGenerateTextUseCase(Optional::empty)
                     .addExportTextUseCase()
                     .build();
             app.setVisible(true);
