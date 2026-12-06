@@ -10,8 +10,8 @@ import java.util.Locale;
  * Optional manual integration demonstration. Run its main() in IntelliJ.
  * This is NOT a JUnit test and is never run by `mvn test`.
  */
-public final class GutenbergLiveDownloadPractice {
-    private GutenbergLiveDownloadPractice() { }
+public final class GutenbergDirectDownloadDemo {
+    private GutenbergDirectDownloadDemo() { }
 
     public static void main(String[] args) {
         GutendexSearchDataAccessObject search = new GutendexSearchDataAccessObject();

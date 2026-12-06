@@ -7,7 +7,7 @@ import use_case.gutenberg_import.GutenbergTextCleaner;
 import java.util.List;
 import java.util.Map;
 
-public class GutenbergDirectDownloadPractice {
+public class GutenbergLiveDownloadDemo {
 
     public static void main(String[] args) {
 
