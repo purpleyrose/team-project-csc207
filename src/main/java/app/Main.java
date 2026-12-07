@@ -24,6 +24,7 @@ public final class Main {
                     .addGenerateTextUseCase()
                     .addLoadCorpus()
                     .addExportTextUseCase()
+                    .addSaveLoadModelUseCase()
                     .build();
             app.setVisible(true);
         });

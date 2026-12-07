@@ -2,6 +2,8 @@ package data_access;
 
 import entities.CharTokenizer;
 import entities.Corpus;
+import entities.Model;
+import entities.ModelConfig;
 import entities.Tokenizer;
 import model.BasicModelConfig;
 import model.DefaultModelFactory;
@@ -14,7 +16,9 @@ import use_case.generate_text.ModelGeneration;
 import use_case.train_model.TrainModelInputData;
 
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -192,5 +196,62 @@ class ActiveModelStoreTest {
         TransformerModel model = new TransformerModel(BasicModelConfig.transformer(3, 4, 8, 1, 2, 16), bpe, 1);
 
         assertThrows(IllegalArgumentException.class, () -> new TrainedModelGeneration(model));
+    }
+
+    @Test
+    void saveLoadSeesTheSameModelAsGenerateText() {
+        ActiveModelStore store = new ActiveModelStore();
+        assertTrue(store.currentModel().isEmpty());
+
+        TransformerModel trained = smallTransformer();
+        store.setActiveModel(trained);
+
+        assertSame(trained, store.currentModel().orElseThrow());
+    }
+
+    @Test
+    void aLoadedModelReplacesTheTrainedOneForGeneration() throws GenerationException {
+        ActiveModelStore store = new ActiveModelStore();
+        store.setActiveModel(smallTransformer());
+        TransformerModel loaded = new TransformerModel(BasicModelConfig.transformer(3, 2, 8, 1, 2, 16),
+                TOKENIZER, 2);
+
+        store.setCurrentModel(loaded);
+
+        assertSame(loaded, store.getModel().orElseThrow());
+        assertEquals(2, store.getActiveModel().orElseThrow().getContextLength());
+    }
+
+    @Test
+    void rejectsLoadedModelsThatCannotGenerate() {
+        ActiveModelStore store = new ActiveModelStore();
+        TransformerModel previous = smallTransformer();
+        store.setActiveModel(previous);
+        Model notTrainable = new Model() {
+            @Override
+            public LinkedHashMap<String, Tensor> parameters() {
+                return new LinkedHashMap<>();
+            }
+
+            @Override
+            public ModelConfig config() {
+                return BasicModelConfig.bigram(3, 4);
+            }
+
+            @Override
+            public Tokenizer tokenizer() {
+                return TOKENIZER;
+            }
+
+            @Override
+            public void loadParameters(Map<String, Tensor> parameters) {
+            }
+        };
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> store.setCurrentModel(notTrainable));
+        assertEquals("Can't generate with a bigram model", error.getMessage());
+        assertThrows(IllegalArgumentException.class, () -> store.setCurrentModel(null));
+        assertSame(previous, store.getModel().orElseThrow());
     }
 }
