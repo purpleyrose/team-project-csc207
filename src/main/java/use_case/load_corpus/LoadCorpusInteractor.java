@@ -108,6 +108,14 @@ public class LoadCorpusInteractor implements LoadCorpusInputBoundary {
      */
     private Corpus buildCorpus(List<LoadCorpusOutputData.Source> files){
         List<CorpusSource> sources = new ArrayList<>();
+        Corpus previous = store.getCorpus();
+        if (previous != null) {
+            for (CorpusSource source : previous.getSources()) {
+                if (source.getSourceType() != SourceType.LOCAL_FILE) {
+                    sources.add(source);
+                }
+            }
+        }
         for(LoadCorpusOutputData.Source file : files){
             sources.add(new CorpusSource(file.getName(), SourceType.LOCAL_FILE, file.getText()));
         }

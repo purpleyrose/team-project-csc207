@@ -1,4 +1,11 @@
 package app;
+import use_case.gutenberg_import.DownloadDataAccessInterface;
+import use_case.gutenberg_search.SearchDataAccessInterface;
+import interface_adapter.corpus_overview.CorpusOverviewPresenter;
+import interface_adapter.corpus_overview.CorpusOverviewViewModel;
+import data_access.InMemoryGutenbergDataAccessObject;
+import java.util.List;
+import entities.Corpus;
 
 import data_access.ActiveModelStore;
 import data_access.InMemoryCorpusStore;
@@ -79,10 +86,13 @@ public class AppBuilder {
     private GenerateTextView generateTextView;
     /** The Load Corpus Panel, created by{@link #addLoadCorpus()}. */
     private LoadCorpusPanel loadCorpusPanel;
+    private CorpusOverviewViewModel corpusOverviewViewModel;
+    private CorpusOverviewPresenter corpusOverviewPresenter;
 
     /** Creates an empty builder. */
     public AppBuilder() {
         cardPanel.setBackground(Theme.BACKGROUND);
+        corpusStore.setActiveCorpus(new Corpus(List.of(), 10));
     }
 
     /**
@@ -136,6 +146,32 @@ public class AppBuilder {
         return this;
     }
 
+
+    /** Builds a fully usable offline Gutenberg tab, without depending on the unmerged real DAO. */
+    public AppBuilder addGutenbergImport() {
+        InMemoryGutenbergDataAccessObject offlineDao = new InMemoryGutenbergDataAccessObject();
+        return addGutenbergImport(offlineDao, offlineDao);
+    }
+
+    /** Select real DAOs on an integration branch, or the fake pair for offline development. */
+    public AppBuilder addGutenbergImport(SearchDataAccessInterface searchDao,
+                                         DownloadDataAccessInterface downloadDao) {
+        if (loadCorpusPanel == null || corpusOverviewPresenter == null) {
+            throw new IllegalStateException("Call addLoadCorpus() before addGutenbergImport()");
+        }
+        GutenbergPanelFactory.Components components = GutenbergPanelFactory.create(
+                searchDao, downloadDao, corpusStore);
+        loadCorpusPanel.setGutenbergImportPanel(components.panel());
+        components.importViewModel().addPropertyChangeListener(event -> {
+            if ("state".equals(event.getPropertyName())
+                    && components.importViewModel().getState().successful()) {
+                corpusOverviewPresenter.present(corpusStore.getCorpus());
+            }
+        });
+        corpusOverviewPresenter.present(corpusStore.getCorpus());
+        return this;
+    }
+
     /**
      * Adds the Generate Text use case, generating with the model Train Model last trained.
      *
@@ -159,6 +195,15 @@ public class AppBuilder {
 
         loadCorpusPanel = new LoadCorpusPanel(controller, viewModel);
         cardPanel.add(loadCorpusPanel, "loadCorpus");
+        corpusOverviewViewModel = new CorpusOverviewViewModel();
+        corpusOverviewPresenter = new CorpusOverviewPresenter(corpusOverviewViewModel);
+        loadCorpusPanel.bindCorpusOverview(corpusOverviewViewModel);
+        viewModel.addPropertyChangeListener(event -> {
+            if ("corpus".equals(event.getPropertyName())) {
+                corpusOverviewPresenter.present(corpusStore.getCorpus());
+            }
+        });
+        corpusOverviewPresenter.present(corpusStore.getCorpus());
         return this;
     }
     /**
