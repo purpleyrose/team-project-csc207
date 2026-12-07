@@ -23,6 +23,7 @@ public final class Main {
                     .addGenerateTextView()
                     .addGenerateTextUseCase()
                     .addLoadCorpus()
+                    .addGutenbergImport()
                     .addExportTextUseCase()
                     .build();
             app.setVisible(true);

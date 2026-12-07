@@ -1,4 +1,8 @@
 package view;
+import java.util.function.Consumer;
+import javax.swing.SwingUtilities;
+import javax.swing.JTabbedPane;
+import interface_adapter.corpus_overview.CorpusOverviewViewModel;
 
 import interface_adapter.load_corpus.LoadCorpusController;
 import interface_adapter.load_corpus.LoadCorpusViewModel;
@@ -35,6 +39,9 @@ import java.util.List;
  * Lets users select local text files and see the load result.
  */
 public class LoadCorpusPanel extends JPanel{
+    private final JTabbedPane sourceTabs = new JTabbedPane();
+    private Consumer<CorpusOverviewViewModel.OverviewState> overviewRenderer;
+
 
     /**
      * Creates the panel for selecting local text files and displaying the load result.
@@ -101,6 +108,7 @@ public class LoadCorpusPanel extends JPanel{
         filesCard.add(fileContent, BorderLayout.NORTH);
 
         LoadCorpusOutputData[] currentCorpus = new  LoadCorpusOutputData[1];
+        CorpusOverviewViewModel.OverviewState[] currentOverview = new CorpusOverviewViewModel.OverviewState[1];
 
         searchField.getDocument().addDocumentListener(new DocumentListener() {
             @Override
@@ -164,13 +172,29 @@ public class LoadCorpusPanel extends JPanel{
         removeButton.setEnabled(false);
 
         sourceList.addListSelectionListener(event -> {
-            removeButton.setEnabled(sourceList.getSelectedIndex() >= 0);
+            int index = sourceList.getSelectedIndex();
+            boolean canRemove = index >= 0;
+            if (canRemove && currentOverview[0] != null) {
+                canRemove = index < currentOverview[0].sources().size()
+                        && currentOverview[0].sources().get(index).isLocalFile();
+            }
+            removeButton.setEnabled(canRemove);
         });
 
         removeButton.addActionListener(event -> {
             int selectedIndex = sourceList.getSelectedIndex();
-            if(selectedIndex >= 0){
-                controller.removeSource(selectedIndex);
+            if (selectedIndex >= 0) {
+                if (currentOverview[0] != null) {
+                    if (selectedIndex < currentOverview[0].sources().size()) {
+                        int localIndex = currentOverview[0].sources()
+                                .get(selectedIndex).localIndex();
+                        if (localIndex >= 0) {
+                            controller.removeSource(localIndex);
+                        }
+                    }
+                } else {
+                    controller.removeSource(selectedIndex);
+                }
             }
         });
 
@@ -186,7 +210,18 @@ public class LoadCorpusPanel extends JPanel{
         preview.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
 
         sourceList.addListSelectionListener(event -> {
-            if(event.getValueIsAdjusting() || currentCorpus[0] == null){
+            if (event.getValueIsAdjusting()) {
+                return;
+            }
+            if (currentOverview[0] != null) {
+                int index = sourceList.getSelectedIndex();
+                preview.setText(index >= 0 && index < currentOverview[0].sources().size()
+                        ? currentOverview[0].sources().get(index).preview()
+                        : currentOverview[0].preview());
+                preview.setCaretPosition(0);
+                return;
+            }
+            if (currentCorpus[0] == null) {
                 return;
             }
 
@@ -214,7 +249,7 @@ public class LoadCorpusPanel extends JPanel{
 
         JPanel sourceHeading = new JPanel(new BorderLayout());
         sourceHeading.setOpaque(false);
-        sourceHeading.add(Theme.overline("Local sources"), BorderLayout.WEST);
+        sourceHeading.add(Theme.overline("Active sources"), BorderLayout.WEST);
         sourceHeading.add(removeButton, BorderLayout.EAST);
 
         JPanel sourceSection = new JPanel(new BorderLayout(0, 8));
@@ -275,16 +310,72 @@ public class LoadCorpusPanel extends JPanel{
         GridBagConstraints columns = new GridBagConstraints();
         columns.gridx = 0;
         columns.gridy = 0;
-        columns.weightx = 0.3;
+        columns.weightx = 0.5;
         columns.weighty = 1.0;
         columns.fill = GridBagConstraints.BOTH;
         columns.insets = new Insets(0, 0, 0, 12);
-        add(filesCard, columns);
+        sourceTabs.addTab("Local files", filesCard);
+        add(sourceTabs, columns);
 
         columns.gridx = 1;
-        columns.weightx = 0.7;
+        columns.weightx = 0.5;
         columns.insets = new Insets(0, 12, 0, 0);
         add(corpusCard, columns);
+        // Mirror the entire active corpus in the right-hand summary. This uses presentation
+        // snapshots, so the Swing view does not depend on the concrete corpus store.
+        overviewRenderer = state -> {
+            currentOverview[0] = state;
+            files.setText(String.format("%,d", state.sources().size()));
+            characters.setText(String.format("%,d", state.textLength()));
+            unique.setText(String.format("%,d", state.uniqueCharacters()));
+            sourceNames.clear();
+            for (CorpusOverviewViewModel.SourceView source : state.sources()) {
+                sourceNames.addElement(source.isLocalFile()
+                        ? source.title() : "[Gutenberg] " + source.title());
+            }
+            sourceList.clearSelection();
+            removeButton.setEnabled(false);
+            preview.setText(state.sources().isEmpty()
+                    ? "Load a file or import a Gutenberg book to see text here."
+                    : state.preview());
+            preview.setCaretPosition(0);
+            if (state.readyForTraining()) {
+                ready.setText("Big enough to train");
+                ready.setForeground(Theme.SUCCESS);
+                readyBadge.setColors(Theme.SUCCESS_SOFT, null);
+            } else {
+                ready.setText(state.sources().isEmpty() ? "No corpus loaded" : "Corpus too small");
+                ready.setForeground(Theme.MUTED);
+                readyBadge.setColors(Theme.BACKGROUND, null);
+            }
+        };
+    }
+
+
+    /** Adds the Gutenberg search/import tab next to the existing local-file controls. */
+    public void setGutenbergImportPanel(GutenbergImportPanel panel) {
+        if (sourceTabs.indexOfTab("Project Gutenberg") >= 0) {
+            throw new IllegalStateException("Gutenberg tab is already configured");
+        }
+        JScrollPane scroll = new JScrollPane(panel);
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
+        scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        sourceTabs.addTab("Project Gutenberg", scroll);
+    }
+
+    /** Connects the display to a provider-independent summary of the active corpus. */
+    public void bindCorpusOverview(CorpusOverviewViewModel model) {
+        model.addPropertyChangeListener(event -> {
+            if ("state".equals(event.getPropertyName())) {
+                Runnable update = () -> overviewRenderer.accept(model.getState());
+                if (SwingUtilities.isEventDispatchThread()) {
+                    update.run();
+                } else {
+                    SwingUtilities.invokeLater(update);
+                }
+            }
+        });
+        overviewRenderer.accept(model.getState());
     }
 
     private static RoundedPanel card(){
