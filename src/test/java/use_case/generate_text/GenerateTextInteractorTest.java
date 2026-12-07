@@ -75,6 +75,79 @@ class GenerateTextInteractorTest {
         assertArrayEquals(new int[]{0}, model.contexts.get(1));
     }
 
+    @Test
+    void stopAfterFirstTokenEndsGeneration() throws InterruptedException {
+        PredictableModel model = new PredictableModel(2, 1);
+        presenter = new RecordingPresenter() {
+            @Override
+            public void prepareProgressView(String text) {
+                super.prepareProgressView(text);
+                if (progress.size() == 1) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+        };
+
+        Thread worker = new Thread(() ->
+                executeWith(model, new GenerateTextInputData("Hello", 3, 1f)));
+        worker.start();
+        worker.join();
+
+        assertEquals(List.of("progress", "stopped"), presenter.callOrder);
+        assertEquals(List.of(" thee"), presenter.progress);
+        assertEquals(1, model.contexts.size());
+    }
+
+    @Test
+    void alreadyInterruptedWorkerStopsBeforeModelLookup() throws InterruptedException {
+        GenerateTextInteractor interactor = new GenerateTextInteractor(
+                () -> fail("Stopped request looked up a model"), presenter, this::sample);
+
+        Thread worker = new Thread(() -> {
+            Thread.currentThread().interrupt();
+            interactor.execute(new GenerateTextInputData("Hello", 2, 1f));
+        });
+        worker.start();
+        worker.join();
+
+        assertEquals(List.of("stopped"), presenter.callOrder);
+    }
+
+    @Test
+    void interruptDuringDecodeDiscardsTheUnpublishedToken() throws InterruptedException {
+        PredictableModel model = new PredictableModel(2, 1) {
+            @Override
+            public String decode(int token) {
+                Thread.currentThread().interrupt();
+                return "unpublished";
+            }
+        };
+
+        Thread worker = new Thread(() ->
+                executeWith(model, new GenerateTextInputData("Hello", 2, 1f)));
+        worker.start();
+        worker.join();
+
+        assertEquals(List.of("stopped"), presenter.callOrder);
+        assertTrue(presenter.progress.isEmpty());
+        assertEquals(1, model.contexts.size());
+    }
+
+    @Test
+    void tokenizerFailureReportsAnErrorBeforeAnyPrediction() {
+        PredictableModel model = new PredictableModel(2) {
+            @Override
+            public int[] encode(String prompt) {
+                throw new IllegalStateException("Tokenizer unavailable");
+            }
+        };
+
+        executeWith(model, new GenerateTextInputData("Hello", 2, 1f));
+
+        assertOnlyFailureAbout("model");
+        assertTrue(model.contexts.isEmpty());
+    }
+
     // --- Model and sampler failures ---
 
     @Test
@@ -188,13 +261,23 @@ class GenerateTextInteractorTest {
         interactor.execute(request);
     }
 
-    /** Selects the higher-scoring token and records the temperature passed by the interactor. */
+    /**
+     * Selects the higher-scoring of two tokens and records the requested temperature.
+     *
+     * @param scores the scores for tokens zero and one
+     * @param temperature the temperature passed by the interactor
+     * @return the higher-scoring token ID, or one if the scores are equal
+     */
     private int sample(Tensor scores, float temperature) {
         temperatures.add(temperature);
         return scores.get(0) > scores.get(1) ? 0 : 1;
     }
 
-    /** Checks that failure was the only callback and its message identifies the problem. */
+    /**
+     * Checks that failure was the only callback and its message identifies the problem.
+     *
+     * @param reason the text expected in the failure message
+     */
     private void assertOnlyFailureAbout(String reason) {
         assertEquals(List.of("failure"), presenter.callOrder);
         assertEquals(1, presenter.failures.size());
@@ -263,6 +346,11 @@ class GenerateTextInteractorTest {
         public void prepareFailureView(String message) {
             failures.add(message);
             callOrder.add("failure");
+        }
+
+        @Override
+        public void prepareStoppedView() {
+            callOrder.add("stopped");
         }
     }
 }

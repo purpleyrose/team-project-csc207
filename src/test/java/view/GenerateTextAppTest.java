@@ -1,0 +1,141 @@
+package view;
+
+import app.AppBuilder;
+import app.GenerateTextDemo;
+import app.Main;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JTextArea;
+import javax.swing.JToggleButton;
+import javax.swing.SwingUtilities;
+import java.awt.Frame;
+import java.awt.GraphicsEnvironment;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
+import static view.GenerateTextTestControls.field;
+import static view.GenerateTextTestControls.findControl;
+import static view.GenerateTextTestControls.onEdt;
+import static view.GenerateTextTestControls.outputOf;
+import static view.GenerateTextTestControls.requireControl;
+import static view.GenerateTextTestControls.requireLabel;
+import static view.GenerateTextTestControls.textAtStatus;
+
+/** Checks how the application and demo launchers wire Generate Text into the window. */
+class GenerateTextAppTest {
+
+    @Test
+    void generateUseCaseRequiresItsView() throws Exception {
+        SwingUtilities.invokeAndWait(() -> assertThrows(IllegalStateException.class,
+                () -> new AppBuilder().addGenerateTextUseCase(Optional::empty)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void aSingleScreenHasNoTrainGenerateSwitch(boolean training) throws Exception {
+        assumeFalse(GraphicsEnvironment.isHeadless(), "Requires a Swing display");
+
+        SwingUtilities.invokeAndWait(() -> {
+            AppBuilder builder = new AppBuilder();
+            if (training) {
+                builder.addTrainingView();
+            } else {
+                builder.addGenerateTextView();
+            }
+
+            JFrame frame = builder.build();
+            try {
+                String heading = training ? "Training run" : "Prompt";
+                requireLabel(frame, heading);
+                assertNull(findControl(frame, JToggleButton.class, "Train"));
+                assertNull(findControl(frame, JToggleButton.class, "Generate"));
+            } finally {
+                frame.dispose();
+            }
+        });
+    }
+
+    @ParameterizedTest(name = "Launch with Hamlet demo model: {0}")
+    @ValueSource(booleans = {false, true})
+    void launchersSwitchScreensAndRunTheirConfiguredModel(boolean demo) throws Exception {
+        assumeFalse(GraphicsEnvironment.isHeadless(), "Requires a Swing display");
+        List<Frame> priorWindows = onEdt(() -> Arrays.asList(Frame.getFrames()));
+
+        if (demo) {
+            GenerateTextDemo.main(new String[0]);
+        } else {
+            Main.main(new String[0]);
+        }
+
+        // Both launchers schedule window creation on the Swing event thread.
+        JFrame frame = onEdt(() -> Arrays.stream(Frame.getFrames())
+                .filter(window -> !priorWindows.contains(window) && window.isShowing())
+                .filter(window -> window instanceof JFrame
+                        && "Text Generation Studio".equals(window.getTitle()))
+                .map(JFrame.class::cast)
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("Launcher did not open Text Generation Studio")));
+
+        try {
+            CompletableFuture<String> result = onEdt(() -> {
+                JLabel training = requireLabel(frame, "Training run");
+                JLabel prompt = requireLabel(frame, "Prompt");
+                assertTrue(training.isShowing());
+                assertFalse(prompt.isShowing());
+
+                JToggleButton generateTab = requireControl(frame, JToggleButton.class, "Generate");
+                generateTab.doClick(0);
+                assertTrue(prompt.isShowing());
+                assertFalse(training.isShowing());
+
+                requireControl(frame, JToggleButton.class, "Train").doClick(0);
+                assertTrue(training.isShowing());
+                assertFalse(prompt.isShowing());
+                generateTab.doClick(0);
+
+                GenerateTextView panel = (GenerateTextView) SwingUtilities.getAncestorOfClass(
+                        GenerateTextView.class, prompt);
+                CompletableFuture<String> text = textAtStatus(
+                        requireLabel(panel, "Idle"), demo ? "Done" : "Failed", outputOf(panel));
+
+                ((JTextArea) prompt.getLabelFor()).setText("Hamlet");
+                field(panel, "Maximum new tokens").setText("1");
+                requireControl(panel, JButton.class, "Generate").doClick(0);
+                return text;
+            });
+
+            String output = result.get(5, TimeUnit.SECONDS);
+            if (demo) {
+                // Any one complete phrase is a valid result from the random sampler.
+                assertTrue(List.of(
+                        " To be or not to be,",
+                        " that is the question.",
+                        " To die, to sleep,",
+                        " perchance to dream.",
+                        " Ay, there’s the rub.",
+                        " What dreams may come."
+                ).contains(output), () -> "Unexpected demo output: " + output);
+            } else {
+                assertEquals("", output);
+                SwingUtilities.invokeAndWait(() -> assertTrue(
+                        requireLabel(frame, "Train or load a model before generating text.").isShowing()));
+            }
+        } finally {
+            SwingUtilities.invokeAndWait(frame::dispose);
+        }
+    }
+}
