@@ -224,6 +224,53 @@ class LanguageModelTrainerTest {
         }
     }
 
+    /**
+     * The trainer keeps the weights from the step with the lowest smoothed loss, and returns
+     * the loss that step reported. A high learning rate makes the loss jump around, so the
+     * best step is usually not the last one.
+     */
+    @Test
+    void returnsTheLossOfTheStepWhoseWeightsItKeeps() {
+        List<Float> losses = new ArrayList<>();
+        float kept = new LanguageModelTrainer(new DefaultModelFactory(), LanguageModelTrainer.BIGRAM)
+                .train(corpus("abcab cbaacb ".repeat(20)), input(8, 60, 3f), (s, t, l) -> losses.add(l));
+
+        // The same moving average BestModelKeeper uses.
+        float smoothed = Float.NaN;
+        float lowest = Float.POSITIVE_INFINITY;
+        int bestIndex = -1;
+        for (int i = 0; i < losses.size(); i++) {
+            float loss = losses.get(i);
+            smoothed = Float.isNaN(smoothed)
+                    ? loss
+                    : (1 - BestModelKeeper.SMOOTHING) * smoothed + BestModelKeeper.SMOOTHING * loss;
+            if (smoothed < lowest) {
+                lowest = smoothed;
+                bestIndex = i;
+            }
+        }
+        assertEquals(losses.get(bestIndex), kept, 0f);
+    }
+
+    /** A stopped run also gets its best weights back before the model is handed over. */
+    @Test
+    void aStoppedRunStillReturnsItsBestStep() {
+        List<Float> losses = new ArrayList<>();
+        try {
+            float kept = new LanguageModelTrainer(new DefaultModelFactory(), LanguageModelTrainer.BIGRAM)
+                    .train(corpus("abcabcabc"), input(4, 100, 0.01f), (s, t, l) -> {
+                        losses.add(l);
+                        if (s == 5) {
+                            Thread.currentThread().interrupt();
+                        }
+                    });
+            assertEquals(5, losses.size());
+            assertTrue(losses.contains(kept), "the returned loss is one of the steps' losses");
+        } finally {
+            Thread.interrupted();
+        }
+    }
+
     /** A whole training run gives the same final loss with 1 worker thread and with 4. */
     @Test
     void wholeRunIsTheSameWithAnyNumberOfThreads() {
