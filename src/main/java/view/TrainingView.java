@@ -9,22 +9,17 @@ import interface_adapter.train_model.TrainingViewModelListener;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.ButtonGroup;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
-import javax.swing.JToggleButton;
 import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
 import java.awt.GridLayout;
-import java.awt.RenderingHints;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -295,19 +290,10 @@ public class TrainingView extends JPanel implements TrainingViewModelListener {
      * @return the toggle
      */
     private static JComponent tokenizerToggle() {
-        RoundedPanel track = new RoundedPanel(new GridLayout(1, 2, 3, 0), Theme.BACKGROUND, null,
-                Theme.CONTROL_RADIUS);
-        track.setBorder(BorderFactory.createEmptyBorder(3, 3, 3, 3));
-        Segment character = new Segment("Character");
-        Segment bpe = new Segment("BPE (stretch)");
-        bpe.setEnabled(false);
-        ButtonGroup group = new ButtonGroup();
-        group.add(character);
-        group.add(bpe);
-        character.setSelected(true);
-        track.add(character);
-        track.add(bpe);
-        return Theme.fixHeight(track);
+        SegmentedControl toggle = new SegmentedControl(Theme.BACKGROUND);
+        toggle.addOption("Character", () -> { });
+        toggle.addOption("BPE (stretch)", () -> { }).setEnabled(false);
+        return Theme.fixHeight(toggle);
     }
 
     /**
@@ -586,45 +572,6 @@ public class TrainingView extends JPanel implements TrainingViewModelListener {
          */
         private static Snapshot of(TrainingState state) {
             return new Snapshot(state);
-        }
-    }
-
-    /** One option of the segmented tokenizer toggle. */
-    private static final class Segment extends JToggleButton {
-
-        /**
-         * Creates an option.
-         *
-         * @param text the label
-         */
-        private Segment(String text) {
-            super(text);
-            setFont(Theme.sans(Font.BOLD, 13f));
-            setContentAreaFilled(false);
-            setFocusPainted(false);
-            setBorderPainted(false);
-            setOpaque(false);
-            setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
-        }
-
-        /**
-         * Paints a white rounded background when selected.
-         *
-         * @param g the graphics context
-         */
-        @Override
-        protected void paintComponent(Graphics g) {
-            if (isSelected()) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(Theme.SURFACE);
-                g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
-                g2.setColor(Theme.BORDER);
-                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
-                g2.dispose();
-            }
-            setForeground(isSelected() ? Theme.INK : Theme.MUTED);
-            super.paintComponent(g);
         }
     }
 }

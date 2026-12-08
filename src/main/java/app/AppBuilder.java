@@ -30,6 +30,7 @@ import use_case.save_load_model.ModelWeightsDataAccessInterface;
 import use_case.save_load_model.SaveModelInteractor;
 import torch.FastTensorFactory;
 import view.ModelFilePanel;
+import view.SegmentedControl;
 import use_case.train_model.ModelTrainer;
 import use_case.train_model.TrainModelDataAccessInterface;
 import use_case.train_model.TrainModelInteractor;
@@ -53,11 +54,11 @@ import use_case.generate_text.GenerateTextOutputBoundary;
 import use_case.generate_text.TemperatureTokenSampler;
 import view.GenerateTextView;
 
+import javax.swing.BorderFactory;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import java.awt.CardLayout;
 import java.awt.Dimension;
-import javax.swing.ButtonGroup;
 import javax.swing.JToggleButton;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
@@ -280,27 +281,20 @@ public class AppBuilder {
      * @return the navigation panel
      */
     private JPanel buildNavigation() {
-        JToggleButton train = new JToggleButton("Train", true);
-        JToggleButton generate = new JToggleButton("Generate");
-        ButtonGroup group = new ButtonGroup();
-        group.add(train);
-        group.add(generate);
-
-        train.addActionListener(_ -> cardLayout.show(cardPanel, trainingView.getViewName()));
-        generate.addActionListener(_ -> cardLayout.show(cardPanel, generateTextView.getViewName()));
-
-        JPanel navigation = new JPanel(new FlowLayout(FlowLayout.LEADING, 12, 8));
-        navigation.setBackground(Theme.BACKGROUND);
-
-        if(loadCorpusPanel != null){
-            JToggleButton loadCorpus = new JToggleButton("Corpus");
-            group.add(loadCorpus);
-            loadCorpus.addActionListener(event -> cardLayout.show(cardPanel, "loadCorpus"));
-            navigation.add(loadCorpus);
+        SegmentedControl tabs = new SegmentedControl(Theme.BORDER);
+        if (loadCorpusPanel != null) {
+            tabs.addOption("Corpus", () -> cardLayout.show(cardPanel, "loadCorpus"));
         }
+        JToggleButton train = tabs.addOption("Train",
+                () -> cardLayout.show(cardPanel, trainingView.getViewName()));
+        tabs.addOption("Generate", () -> cardLayout.show(cardPanel, generateTextView.getViewName()));
+        // The training screen is the one shown first, so its tab starts selected.
+        train.setSelected(true);
 
-        navigation.add(train);
-        navigation.add(generate);
+        JPanel navigation = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
+        navigation.setBackground(Theme.BACKGROUND);
+        navigation.setBorder(BorderFactory.createEmptyBorder(12, 24, 4, 0));
+        navigation.add(tabs);
         return navigation;
     }
 
@@ -320,6 +314,8 @@ public class AppBuilder {
         JPanel root = new JPanel(new BorderLayout());
         JPanel topBar = new JPanel(new BorderLayout());
         topBar.setBackground(Theme.BACKGROUND);
+        // Keeps the Save Model and Load Model buttons off the window's right edge.
+        topBar.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 24));
         if (trainingView != null && generateTextView != null) {
             topBar.add(buildNavigation(), BorderLayout.WEST);
         }
