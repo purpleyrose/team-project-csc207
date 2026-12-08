@@ -30,6 +30,7 @@ public final class Main {
                             new GutendexDownloadDataAccessObject()
                     )
                     .addExportTextUseCase()
+                    .addSaveLoadModelUseCase()
                     .build();
             app.setVisible(true);
         });

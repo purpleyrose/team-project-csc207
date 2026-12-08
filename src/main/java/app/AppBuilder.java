@@ -11,14 +11,25 @@ import data_access.ActiveModelStore;
 import data_access.InMemoryCorpusStore;
 import data_access.LocalGeneratedTextWriter;
 import data_access.PlaceholderCorpusDataAccessObject;
+import data_access.TgswModelWeightsDataAccessObject;
+import entities.DefaultTokenizerFactory;
 import interface_adapter.export_text.ExportTextController;
 import interface_adapter.export_text.ExportTextPresenter;
+import interface_adapter.save_load_model.LoadModelPresenter;
+import interface_adapter.save_load_model.SaveLoadModelController;
+import interface_adapter.save_load_model.SaveLoadModelViewModel;
+import interface_adapter.save_load_model.SaveModelPresenter;
 import interface_adapter.train_model.TrainModelController;
 import interface_adapter.train_model.TrainModelPresenter;
 import interface_adapter.train_model.TrainingViewModel;
 import model.DefaultModelFactory;
 import trainer.LanguageModelTrainer;
 import use_case.export_text.ExportTextInteractor;
+import use_case.save_load_model.LoadModelInteractor;
+import use_case.save_load_model.ModelWeightsDataAccessInterface;
+import use_case.save_load_model.SaveModelInteractor;
+import torch.FastTensorFactory;
+import view.ModelFilePanel;
 import use_case.train_model.ModelTrainer;
 import use_case.train_model.TrainModelDataAccessInterface;
 import use_case.train_model.TrainModelInteractor;
@@ -86,6 +97,8 @@ public class AppBuilder {
     private GenerateTextView generateTextView;
     /** The Load Corpus Panel, created by{@link #addLoadCorpus()}. */
     private LoadCorpusPanel loadCorpusPanel;
+    /** The Save Model and Load Model buttons, created by {@link #addSaveLoadModelUseCase()}. */
+    private ModelFilePanel modelFilePanel;
     private CorpusOverviewViewModel corpusOverviewViewModel;
     private CorpusOverviewPresenter corpusOverviewPresenter;
 
@@ -242,6 +255,26 @@ public class AppBuilder {
     }
 
     /**
+     * Adds the Save Model and Load Model buttons to the top bar and connects them to the
+     * model store that Train Model and Generate Text share. A loaded model replaces the
+     * trained one, so Generate Text uses it next.
+     *
+     * @return this builder
+     */
+    public AppBuilder addSaveLoadModelUseCase() {
+        SaveLoadModelViewModel viewModel = new SaveLoadModelViewModel();
+        ModelWeightsDataAccessInterface weights = new TgswModelWeightsDataAccessObject(
+                new DefaultModelFactory(), new DefaultTokenizerFactory(), new FastTensorFactory());
+        SaveModelInteractor save = new SaveModelInteractor(
+                activeModelStore, weights, new SaveModelPresenter(viewModel));
+        LoadModelInteractor load = new LoadModelInteractor(
+                weights, activeModelStore, new LoadModelPresenter(viewModel));
+        modelFilePanel = new ModelFilePanel(viewModel);
+        modelFilePanel.setController(new SaveLoadModelController(save, load));
+        return this;
+    }
+
+    /**
      * Creates the switch between the training and Generate Text views.
      *
      * @return the navigation panel
@@ -285,8 +318,16 @@ public class AppBuilder {
             generateTextView.configureWindowClose(frame);
         }
         JPanel root = new JPanel(new BorderLayout());
+        JPanel topBar = new JPanel(new BorderLayout());
+        topBar.setBackground(Theme.BACKGROUND);
         if (trainingView != null && generateTextView != null) {
-            root.add(buildNavigation(), BorderLayout.NORTH);
+            topBar.add(buildNavigation(), BorderLayout.WEST);
+        }
+        if (modelFilePanel != null) {
+            topBar.add(modelFilePanel, BorderLayout.EAST);
+        }
+        if (topBar.getComponentCount() > 0) {
+            root.add(topBar, BorderLayout.NORTH);
         }
         root.add(cardPanel, BorderLayout.CENTER);
         frame.setContentPane(root);
