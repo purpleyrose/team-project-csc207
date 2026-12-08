@@ -1,7 +1,6 @@
 package view;
 import java.util.function.Consumer;
 import javax.swing.SwingUtilities;
-import javax.swing.JTabbedPane;
 import interface_adapter.corpus_overview.CorpusOverviewViewModel;
 
 import interface_adapter.load_corpus.LoadCorpusController;
@@ -25,6 +24,8 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import java.awt.Dimension;
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -39,7 +40,19 @@ import java.util.List;
  * Lets users select local text files and see the load result.
  */
 public class LoadCorpusPanel extends JPanel{
-    private final JTabbedPane sourceTabs = new JTabbedPane();
+    /** Card name of the local-file controls. */
+    private static final String LOCAL_FILES = "Local files";
+    /** Card name of the Gutenberg search and import controls. */
+    private static final String GUTENBERG = "Project Gutenberg";
+
+    /** Shows one source's controls at a time. */
+    private final CardLayout sourceCards = new CardLayout();
+    /** Holds each source's controls as a card. */
+    private final JPanel sourcePages = new JPanel(sourceCards);
+    /** Switches between the sources. */
+    private final SegmentedControl sourceTabs = new SegmentedControl(Theme.BORDER);
+    /** Holds {@link #sourceTabs}; hidden while there is only one source to pick. */
+    private final JPanel sourceTabRow = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
     private Consumer<CorpusOverviewViewModel.OverviewState> overviewRenderer;
 
 
@@ -82,6 +95,9 @@ public class LoadCorpusPanel extends JPanel{
         RoundedPanel filesCard = card();
         JTextField searchField = new JTextField();
         searchField.setFont(Theme.sans(Font.PLAIN, 14f));
+        searchField.setForeground(Theme.INK);
+        searchField.setCaretColor(Theme.INK);
+        searchField.setBorder(Theme.inputBorder(Theme.BORDER));
 
         JPanel historyRows = new JPanel();
         historyRows.setLayout(new BoxLayout(historyRows, BoxLayout.Y_AXIS));
@@ -165,6 +181,7 @@ public class LoadCorpusPanel extends JPanel{
         sourceList.setFont(Theme.sans(Font.PLAIN, 14f));
 
         JScrollPane sources =  new JScrollPane(sourceList);
+        sources.setBorder(BorderFactory.createLineBorder(Theme.BORDER, 1, true));
         sources.setPreferredSize(new Dimension(0, 116));
         sourceList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 
@@ -245,7 +262,9 @@ public class LoadCorpusPanel extends JPanel{
         JPanel previewSection = new JPanel(new BorderLayout(0, 8));
         previewSection.setOpaque(false);
         previewSection.add(Theme.overline("Preview"), BorderLayout.NORTH);
-        previewSection.add(new JScrollPane(preview), BorderLayout.CENTER);
+        JScrollPane previewScroll = new JScrollPane(preview);
+        previewScroll.setBorder(BorderFactory.createLineBorder(Theme.BORDER, 1, true));
+        previewSection.add(previewScroll, BorderLayout.CENTER);
 
         JPanel sourceHeading = new JPanel(new BorderLayout());
         sourceHeading.setOpaque(false);
@@ -314,8 +333,17 @@ public class LoadCorpusPanel extends JPanel{
         columns.weighty = 1.0;
         columns.fill = GridBagConstraints.BOTH;
         columns.insets = new Insets(0, 0, 0, 12);
-        sourceTabs.addTab("Local files", filesCard);
-        add(sourceTabs, columns);
+        sourcePages.setOpaque(false);
+        sourcePages.add(filesCard, LOCAL_FILES);
+        sourceTabs.addOption(LOCAL_FILES, () -> sourceCards.show(sourcePages, LOCAL_FILES));
+        sourceTabRow.setOpaque(false);
+        sourceTabRow.add(sourceTabs);
+        sourceTabRow.setVisible(false);
+        JPanel sourceColumn = new JPanel(new BorderLayout(0, 12));
+        sourceColumn.setOpaque(false);
+        sourceColumn.add(sourceTabRow, BorderLayout.NORTH);
+        sourceColumn.add(sourcePages, BorderLayout.CENTER);
+        add(sourceColumn, columns);
 
         columns.gridx = 1;
         columns.weightx = 0.5;
@@ -352,15 +380,27 @@ public class LoadCorpusPanel extends JPanel{
     }
 
 
-    /** Adds the Gutenberg search/import tab next to the existing local-file controls. */
+    /**
+     * Adds the Gutenberg search/import controls as a second source, and shows the switch
+     * between Local files and Project Gutenberg.
+     *
+     * @param panel the Gutenberg search and import panel
+     * @throws IllegalStateException if a Gutenberg panel was already added
+     */
     public void setGutenbergImportPanel(GutenbergImportPanel panel) {
-        if (sourceTabs.indexOfTab("Project Gutenberg") >= 0) {
+        if (sourceTabRow.isVisible()) {
             throw new IllegalStateException("Gutenberg tab is already configured");
         }
         JScrollPane scroll = new JScrollPane(panel);
         scroll.getVerticalScrollBar().setUnitIncrement(16);
         scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        sourceTabs.addTab("Project Gutenberg", scroll);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.setOpaque(false);
+        scroll.getViewport().setOpaque(false);
+        sourcePages.add(scroll, GUTENBERG);
+        sourceTabs.addOption(GUTENBERG, () -> sourceCards.show(sourcePages, GUTENBERG));
+        sourceTabRow.setVisible(true);
+        revalidate();
     }
 
     /** Connects the display to a provider-independent summary of the active corpus. */
