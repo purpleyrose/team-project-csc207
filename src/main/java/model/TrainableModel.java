@@ -27,4 +27,24 @@ public interface TrainableModel extends Model {
      * @return the trainable parameters, in the same order on every call
      */
     List<Parameter> trainableParameters();
+
+    /**
+     * Saves the model's current weights, so training can come back to them later.
+     * This model is the originator in the Memento pattern.
+     *
+     * @return a snapshot of the weights as they are now
+     */
+    default ModelSnapshot saveSnapshot() {
+        return new ModelSnapshot(parameters());
+    }
+
+    /**
+     * Puts back the weights from an earlier snapshot of this model.
+     *
+     * @param snapshot a snapshot this model made with {@link #saveSnapshot()}
+     * @throws IllegalArgumentException if the snapshot's weights don't fit this model
+     */
+    default void restoreSnapshot(ModelSnapshot snapshot) {
+        loadParameters(snapshot.parameters());
+    }
 }

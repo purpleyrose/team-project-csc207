@@ -41,6 +41,10 @@ import java.util.function.Consumer;
  *
  * <p>Training stops early, keeping the thread's interrupt flag, when the thread
  * is interrupted. That is how the Stop button works.</p>
+ *
+ * <p>A {@link BestModelKeeper} saves a snapshot of the weights whenever the smoothed loss
+ * reaches a new low. When training ends, finished or stopped, the best snapshot is put back
+ * before the model is handed on, so later steps that made the model worse are undone.</p>
  */
 public class LanguageModelTrainer implements ModelTrainer {
 
@@ -124,7 +128,8 @@ public class LanguageModelTrainer implements ModelTrainer {
         int threads = Math.min(maxThreads, inputData.getBatchSize());
         ExecutorService pool = threads > 1 ? Executors.newFixedThreadPool(threads, LanguageModelTrainer::worker) : null;
         int totalSteps = inputData.getTrainingSteps();
-        float loss = Float.NaN;
+        BestModelKeeper keeper = new BestModelKeeper();
+        float loss;
         try {
             for (int step = 1; step <= totalSteps; step++) {
                 if (Thread.currentThread().isInterrupted()) {
@@ -137,6 +142,7 @@ public class LanguageModelTrainer implements ModelTrainer {
                     Thread.currentThread().interrupt();
                     break;
                 }
+                keeper.record(model, step, loss);
                 trainingListener.onStep(step, totalSteps, loss);
             }
         } finally {
@@ -144,8 +150,9 @@ public class LanguageModelTrainer implements ModelTrainer {
                 pool.shutdownNow();
             }
         }
+        keeper.restoreBest(model);
         onTrained.accept(model);
-        return loss;
+        return keeper.keptStepLoss();
     }
 
     /**
