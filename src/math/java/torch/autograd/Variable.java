@@ -193,6 +193,16 @@ public final class Variable {
     }
 
     /**
+     * Adds to this variable's gradient from outside a backward pass. Used by
+     * {@link Parameter#addGrad(Tensor)} to combine gradients computed on other threads.
+     *
+     * @param incoming the gradient to add
+     */
+    void addToGrad(Tensor incoming) {
+        accumulate(incoming);
+    }
+
+    /**
      * Adds an incoming gradient, first summing away any dimensions that were
      * broadcast in the forward pass.
      */

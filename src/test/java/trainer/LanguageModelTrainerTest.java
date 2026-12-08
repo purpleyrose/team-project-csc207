@@ -8,16 +8,22 @@ import model.BigramModel;
 import model.DefaultModelFactory;
 import model.TransformerModel;
 import org.junit.jupiter.api.Test;
+import torch.autograd.Parameter;
 import torch.autograd.Variable;
+import torch.optim.AdamW;
 import use_case.train_model.TrainModelInputData;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -147,20 +153,94 @@ class LanguageModelTrainerTest {
     }
 
     /**
-     * The batch loss is the average of each window's own loss, so windows are run separately
+     * Creates the small transformer used by the step tests.
+     *
+     * @return the model
+     */
+    private static TransformerModel stepModel() {
+        return new TransformerModel(BasicModelConfig.transformer(3, 4, 8, 1, 2, 16),
+                CharTokenizer.fromText("abc"), 3);
+    }
+
+    /** Two windows of four tokens over a, b and c. */
+    private static final Batch TWO_WINDOWS =
+            new Batch(new int[]{0, 1, 2, 1, 2, 2, 0, 1}, new int[]{1, 2, 1, 0, 2, 0, 1, 1});
+
+    /**
+     * A step's loss is the average of each window's own loss, so windows are run separately
      * and never see each other's tokens.
      */
     @Test
-    void batchLossIsTheAverageOfSeparateWindows() {
-        TransformerModel model = new TransformerModel(BasicModelConfig.transformer(3, 4, 8, 1, 2, 16),
-                CharTokenizer.fromText("abc"), 3);
-        Batch batch = new Batch(new int[]{0, 1, 2, 1, 2, 2, 0, 1}, new int[]{1, 2, 1, 0, 2, 0, 1, 1});
-
-        float together = LanguageModelTrainer.batchLoss(model, batch, 4).item();
+    void stepLossIsTheAverageOfSeparateWindows() throws InterruptedException {
+        TransformerModel model = stepModel();
         float first = Variable.crossEntropy(model.forward(new int[]{0, 1, 2, 1}), new int[]{1, 2, 1, 0}).item();
         float second = Variable.crossEntropy(model.forward(new int[]{2, 2, 0, 1}), new int[]{2, 0, 1, 1}).item();
+        List<Parameter> parameters = model.trainableParameters();
 
-        assertEquals((first + second) / 2, together, 1e-5f);
+        float loss = LanguageModelTrainer.trainingStep(model, parameters, TWO_WINDOWS, 4,
+                new AdamW(parameters, 1e-2f, 0f), null);
+
+        assertEquals((first + second) / 2, loss, 1e-5f);
+    }
+
+    /**
+     * A step on worker threads gives exactly the same loss and weights as the same step run
+     * on one thread, because the windows' gradients are added in window order either way.
+     */
+    @Test
+    void parallelStepMatchesSequentialStepExactly() throws InterruptedException {
+        TransformerModel sequential = stepModel();
+        TransformerModel parallel = stepModel();
+        List<Parameter> sequentialParameters = sequential.trainableParameters();
+        List<Parameter> parallelParameters = parallel.trainableParameters();
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            float sequentialLoss = LanguageModelTrainer.trainingStep(sequential, sequentialParameters,
+                    TWO_WINDOWS, 4, new AdamW(sequentialParameters, 1e-2f, 0f), null);
+            float parallelLoss = LanguageModelTrainer.trainingStep(parallel, parallelParameters,
+                    TWO_WINDOWS, 4, new AdamW(parallelParameters, 1e-2f, 0f), pool);
+
+            assertEquals(sequentialLoss, parallelLoss, 0f);
+            for (int i = 0; i < sequentialParameters.size(); i++) {
+                assertArrayEquals(sequentialParameters.get(i).value().toArray(),
+                        parallelParameters.get(i).value().toArray(), 0f);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    /** After a step, no private worker leaf is left bound: the model reads the updated weights. */
+    @Test
+    void stepLeavesNoWorkerLeavesBound() throws InterruptedException {
+        TransformerModel model = stepModel();
+        List<Parameter> parameters = model.trainableParameters();
+
+        LanguageModelTrainer.trainingStep(model, parameters, TWO_WINDOWS, 4,
+                new AdamW(parameters, 1e-2f, 0f), null);
+
+        for (Parameter parameter : parameters) {
+            assertSame(parameter.value(), parameter.get().data(), "the shared leaf is in use again");
+        }
+    }
+
+    /** A whole training run gives the same final loss with 1 worker thread and with 4. */
+    @Test
+    void wholeRunIsTheSameWithAnyNumberOfThreads() {
+        Corpus text = corpus("abcb".repeat(50));
+        float oneThread = new LanguageModelTrainer(new DefaultModelFactory(), LanguageModelTrainer.TRANSFORMER,
+                m -> { }, 1).train(text, smallTransformer(8, 20), (s, t, l) -> { });
+        float fourThreads = new LanguageModelTrainer(new DefaultModelFactory(), LanguageModelTrainer.TRANSFORMER,
+                m -> { }, 4).train(text, smallTransformer(8, 20), (s, t, l) -> { });
+
+        assertEquals(oneThread, fourThreads, 0f);
+    }
+
+    /** A thread count of zero is rejected. */
+    @Test
+    void rejectsZeroThreads() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new LanguageModelTrainer(new DefaultModelFactory(), LanguageModelTrainer.TRANSFORMER, m -> { }, 0));
     }
 
     /** An architecture the trainer can't build is rejected straight away. */
