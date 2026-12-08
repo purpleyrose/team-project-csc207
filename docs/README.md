@@ -7,7 +7,7 @@
 -   Wolfang van Gulik
 - Yining Qiu
 - John Shuai
-
+- Gavin Xue
 
 ---
 
@@ -93,7 +93,7 @@ The user trains a byte-pair encoding tokenizer on the corpus instead of using a 
 | John            | Generate Text |
 | Wolfgang        | Import from Project Gutenberg |
 | Elaine          | Load Corpus |
-| Name            | Save and Load Model |
+| Gavin           | Save and Load Model |
 | Name            | Train BPE Tokenizer (stretch) / Tensor engine support |
 
 ---
