@@ -1,21 +1,21 @@
 package use_case.generate_text;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import torch.NaiveTensor;
 import torch.Tensor;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 /** Tests temperature-based token selection using fixed scores and controlled draws. */
 class TemperatureTokenSamplerTest {
     private final TokenSampler sampler = new TemperatureTokenSampler(() -> 0.20);
 
     private static Tensor scores(float... values) {
-        return new NaiveTensor(values, new int[]{values.length});
+        return new NaiveTensor(values, new int[] {values.length});
     }
 
     @Test
@@ -49,14 +49,14 @@ class TemperatureTokenSamplerTest {
 
     @Test
     void rejectsUnusableScores() {
-        Tensor matrix = new NaiveTensor(new float[]{1f, 2f}, new int[]{1, 2});
+        Tensor matrix = new NaiveTensor(new float[] {1f, 2f}, new int[] {1, 2});
         Tensor[] invalidScores = {
-                null,
-                scores(),
-                matrix,
-                scores(Float.NaN),
-                scores(Float.POSITIVE_INFINITY),
-                scores(Float.NEGATIVE_INFINITY)
+            null,
+            scores(),
+            matrix,
+            scores(Float.NaN),
+            scores(Float.POSITIVE_INFINITY),
+            scores(Float.NEGATIVE_INFINITY)
         };
 
         for (Tensor invalid : invalidScores) {

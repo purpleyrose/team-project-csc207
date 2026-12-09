@@ -1,15 +1,14 @@
 package torch.autograd;
 
-import org.junit.jupiter.api.Test;
-import torch.FastTensor;
-import torch.Tensor;
-
-import java.util.concurrent.CompletableFuture;
-
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+
+import java.util.concurrent.CompletableFuture;
+import org.junit.jupiter.api.Test;
+import torch.FastTensor;
+import torch.Tensor;
 
 /** Tests for {@link Parameter}'s per-thread leaves, used to train windows in parallel. */
 class ParameterWorkerLeafTest {
@@ -21,12 +20,15 @@ class ParameterWorkerLeafTest {
      * @return the tensor, shape {@code [values.length]}
      */
     private static Tensor tensor(float... values) {
-        return new FastTensor(values, new int[]{values.length});
+        return new FastTensor(values, new int[] {values.length});
     }
 
-    /** A bound thread gets its own leaf with the same value; unbinding brings back the shared leaf. */
+    /**
+     * A bound thread gets its own leaf with the same value; unbinding brings back the shared
+     * leaf.
+     */
     @Test
-    void bindingGivesThisThreadAPrivateLeaf() {
+    void bindingGivesThisThreadPrivateLeaf() {
         Parameter parameter = new Parameter(tensor(1, 2));
         Variable shared = parameter.get();
 
@@ -56,7 +58,7 @@ class ParameterWorkerLeafTest {
 
     /** A backward pass through a private leaf leaves the shared gradient untouched. */
     @Test
-    void backwardThroughAPrivateLeafDoesNotTouchTheSharedGradient() {
+    void backwardThroughPrivateLeafDoesNotTouchTheSharedGradient() {
         Parameter parameter = new Parameter(tensor(1, 2));
         Variable leaf = parameter.bindWorkerLeaf();
         try {
@@ -65,7 +67,7 @@ class ParameterWorkerLeafTest {
             parameter.unbindWorkerLeaf();
         }
 
-        assertArrayEquals(new float[]{3, 3}, leaf.grad().toArray(), 0f);
+        assertArrayEquals(new float[] {3, 3}, leaf.grad().toArray(), 0f);
         assertNull(parameter.grad());
     }
 
@@ -77,6 +79,6 @@ class ParameterWorkerLeafTest {
         parameter.addGrad(tensor(1, 1));
         parameter.addGrad(tensor(0.5f, 2));
 
-        assertArrayEquals(new float[]{1.5f, 3}, parameter.grad().toArray(), 0f);
+        assertArrayEquals(new float[] {1.5f, 3}, parameter.grad().toArray(), 0f);
     }
 }

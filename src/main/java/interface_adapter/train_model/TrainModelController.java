@@ -5,8 +5,8 @@ import use_case.train_model.TrainModelInputData;
 
 /**
  * Controller responsible for handling requests to train a model.
- * <p>
- * This class receives training configuration parameters from the interface layer,
+ *
+ * <p>This class receives training configuration parameters from the interface layer,
  * packages them into a {@link TrainModelInputData} object, and passes the input
  * data to the train model use case through the {@link TrainModelInputBoundary}.
  *

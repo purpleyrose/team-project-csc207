@@ -4,9 +4,6 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import entities.GutenbergBook;
-import use_case.gutenberg_search.SearchDataAccessInterface;
-import use_case.gutenberg_search.SearchDataAccessException;
-
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -22,6 +19,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
+import use_case.gutenberg_search.SearchDataAccessException;
+import use_case.gutenberg_search.SearchDataAccessInterface;
 
 /** HTTP/Jackson adapter for the Gutendex catalogue. Does not download books. */
 public class GutendexSearchDataAccessObject implements SearchDataAccessInterface {
@@ -31,6 +30,10 @@ public class GutendexSearchDataAccessObject implements SearchDataAccessInterface
     private final URI endpoint;
     private final ObjectMapper mapper;
 
+    /**
+     * Creates a data access object that queries the public Gutendex endpoint with a default
+     * HTTP client (10-second connect timeout, following normal redirects).
+     */
     public GutendexSearchDataAccessObject() {
         this(HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(10))

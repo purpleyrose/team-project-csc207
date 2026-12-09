@@ -3,17 +3,21 @@ package interface_adapter.corpus_overview;
 import entities.Corpus;
 import entities.CorpusSource;
 import entities.SourceType;
-
-import javax.swing.SwingUtilities;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import javax.swing.SwingUtilities;
 
 /** Converts the shared Corpus entity into one UI snapshot for the Corpus screen. */
 public final class CorpusOverviewPresenter {
     private static final int PREVIEW_CODE_POINTS = 600;
     private final CorpusOverviewViewModel viewModel;
 
+    /**
+     * Creates a presenter that updates the given view model.
+     *
+     * @param viewModel the view model to update with corpus snapshots
+     */
     public CorpusOverviewPresenter(CorpusOverviewViewModel viewModel) {
         this.viewModel = Objects.requireNonNull(viewModel, "viewModel");
     }

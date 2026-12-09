@@ -2,7 +2,6 @@ package entities;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
-
 import torch.Tensor;
 
 /**
@@ -40,7 +39,6 @@ public interface Model {
      * @return the tokenizer; never {@code null}
      */
     Tokenizer tokenizer();
-
 
     /**
      * Loads the given parameters into this model.

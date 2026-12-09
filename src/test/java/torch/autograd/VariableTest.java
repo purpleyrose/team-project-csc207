@@ -1,14 +1,19 @@
 package torch.autograd;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Random;
+import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 import torch.FastTensorFactory;
 import torch.Tensor;
 import torch.TensorFactory;
-
-import java.util.Random;
-import java.util.function.Function;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests for {@link Variable}.
@@ -57,7 +62,8 @@ class VariableTest {
             float[] base = inputs[p].toArray();
             assertNotNull(params[p].grad(), "input " + p + " got no gradient");
             float[] analytic = params[p].grad().toArray();
-            assertArrayEquals(inputs[p].shape(), params[p].grad().shape(), "gradient shape of input " + p);
+            assertArrayEquals(inputs[p].shape(), params[p].grad().shape(),
+                    "gradient shape of input " + p);
             for (int k = 0; k < base.length; k++) {
                 double up = evaluate(f, inputs, p, k, base[k] + H);
                 double down = evaluate(f, inputs, p, k, base[k] - H);
@@ -70,7 +76,8 @@ class VariableTest {
     }
 
     /** Runs {@code f} with element {@code k} of input {@code p} replaced by {@code value}. */
-    private static double evaluate(Function<Variable[], Variable> f, Tensor[] inputs, int p, int k, float value) {
+    private static double evaluate(Function<Variable[], Variable> f, Tensor[] inputs, int p, int k,
+            float value) {
         Variable[] vars = new Variable[inputs.length];
         for (int i = 0; i < inputs.length; i++) {
             Tensor t = inputs[i];
@@ -141,7 +148,8 @@ class VariableTest {
 
     @Test
     void matmulGradientsForBothMatrices() {
-        gradCheck(v -> weightedSum(v[0].matmul(v[1])), random(18, -1, 1, 3, 4), random(19, -1, 1, 4, 2));
+        gradCheck(v -> weightedSum(v[0].matmul(v[1])), random(18, -1, 1, 3, 4),
+                random(19, -1, 1, 4, 2));
     }
 
     @Test
@@ -149,8 +157,10 @@ class VariableTest {
         gradCheck(v -> weightedSum(v[0].transpose(0, 1)), random(20, -1, 1, 2, 3));
         gradCheck(v -> weightedSum(v[0].reshape(3, 2)), random(21, -1, 1, 2, 3));
         gradCheck(v -> weightedSum(v[0].slice(1, 1, 3)), random(22, -1, 1, 2, 4));
-        gradCheck(v -> weightedSum(Variable.concat(1, v[0], v[1])), random(23, -1, 1, 2, 2), random(24, -1, 1, 2, 3));
-        gradCheck(v -> weightedSum(Variable.concat(0, v[0], v[1])), random(25, -1, 1, 1, 3), random(26, -1, 1, 2, 3));
+        gradCheck(v -> weightedSum(Variable.concat(1, v[0], v[1])), random(23, -1, 1, 2, 2),
+                random(24, -1, 1, 2, 3));
+        gradCheck(v -> weightedSum(Variable.concat(0, v[0], v[1])), random(25, -1, 1, 1, 3),
+                random(26, -1, 1, 2, 3));
     }
 
     // --------------------------------------------------------- neural-net pieces
@@ -186,15 +196,16 @@ class VariableTest {
     @Test
     void embeddingCopiesRowsAndCollectsGradientsForRepeatedTokens() {
         Tensor table = random(34, -1, 1, 5, 3);
-        Variable out = Variable.embedding(Variable.constant(table), new int[]{4, 0, 4});
+        Variable out = Variable.embedding(Variable.constant(table), new int[] {4, 0, 4});
         assertArrayEquals(table.slice(0, 4, 5).toArray(), out.data().slice(0, 0, 1).toArray(), 0f);
-        gradCheck(v -> weightedSum(Variable.embedding(v[0], new int[]{4, 0, 4, 2})), table);
+        gradCheck(v -> weightedSum(Variable.embedding(v[0], new int[] {4, 0, 4, 2})), table);
     }
 
     @Test
     void embeddingRejectsTokensOutsideTheVocabulary() {
         Variable table = Variable.parameter(random(35, -1, 1, 3, 2));
-        assertThrows(IndexOutOfBoundsException.class, () -> Variable.embedding(table, new int[]{3}));
+        assertThrows(IndexOutOfBoundsException.class,
+                () -> Variable.embedding(table, new int[] {3}));
     }
 
     @Test
@@ -208,37 +219,40 @@ class VariableTest {
             expected -= logProbs.data().get(i, targets[i]);
         }
         expected /= 3;
-        assertEquals(expected, Variable.crossEntropy(Variable.constant(logits), targets).item(), 1e-5f);
+        assertEquals(expected, Variable.crossEntropy(Variable.constant(logits), targets).item(),
+                1e-5f);
         gradCheck(v -> Variable.crossEntropy(v[0], targets), logits);
     }
 
     @Test
     void crossEntropyIsStableForHugeLogits() {
-        Tensor logits = F.create(new float[]{1000f, 0f, -1000f}, new int[]{1, 3});
-        float loss = Variable.crossEntropy(Variable.constant(logits), new int[]{0}).item();
+        Tensor logits = F.create(new float[] {1000f, 0f, -1000f}, new int[] {1, 3});
+        float loss = Variable.crossEntropy(Variable.constant(logits), new int[] {0}).item();
         assertEquals(0f, loss, 1e-5f);
     }
 
     @Test
     void crossEntropyRejectsMismatchedShapes() {
         Variable logits = Variable.parameter(random(37, -1, 1, 2, 3));
-        assertThrows(IllegalArgumentException.class, () -> Variable.crossEntropy(logits, new int[]{0}));
-        assertThrows(IllegalArgumentException.class, () -> Variable.crossEntropy(logits, new int[]{0, 3}));
+        assertThrows(IllegalArgumentException.class,
+                () -> Variable.crossEntropy(logits, new int[] {0}));
+        assertThrows(IllegalArgumentException.class,
+                () -> Variable.crossEntropy(logits, new int[] {0, 3}));
     }
 
     // ------------------------------------------------------------ the graph
 
     @Test
-    void aVariableUsedTwiceGetsBothGradientsAdded() {
+    void variableUsedTwiceGetsBothGradientsAdded() {
         // y = x * x, so dy/dx = 2x
-        Variable x = Variable.parameter(F.create(new float[]{3f}, new int[]{1}));
+        Variable x = Variable.parameter(F.create(new float[] {3f}, new int[] {1}));
         x.mul(x).backward();
         assertEquals(6f, x.grad().toArray()[0], 1e-6f);
     }
 
     @Test
     void gradientsAccumulateAcrossBackwardCallsUntilZeroGrad() {
-        Variable x = Variable.parameter(F.create(new float[]{2f}, new int[]{1}));
+        Variable x = Variable.parameter(F.create(new float[] {2f}, new int[] {1}));
         x.mul(5f).backward();
         x.mul(5f).backward();
         assertEquals(10f, x.grad().toArray()[0], 1e-6f);
@@ -248,8 +262,8 @@ class VariableTest {
 
     @Test
     void constantsGetNoGradient() {
-        Variable w = Variable.parameter(F.create(new float[]{2f}, new int[]{1}));
-        Variable c = Variable.constant(F.create(new float[]{4f}, new int[]{1}));
+        Variable w = Variable.parameter(F.create(new float[] {2f}, new int[] {1}));
+        Variable c = Variable.constant(F.create(new float[] {4f}, new int[] {1}));
         w.mul(c).backward();
         assertNull(c.grad());
         assertFalse(c.requiresGrad());
@@ -257,7 +271,7 @@ class VariableTest {
     }
 
     @Test
-    void backwardNeedsAOneElementResult() {
+    void backwardNeedsOneElementResult() {
         Variable x = Variable.parameter(random(38, -1, 1, 2, 2));
         assertThrows(IllegalStateException.class, x::backward);
         assertThrows(IllegalStateException.class, x::item);
@@ -265,7 +279,7 @@ class VariableTest {
 
     @Test
     void deepChainsDoNotOverflowTheStack() {
-        Variable x = Variable.parameter(F.create(new float[]{1f}, new int[]{1}));
+        Variable x = Variable.parameter(F.create(new float[] {1f}, new int[] {1}));
         Variable y = x;
         for (int i = 0; i < 20_000; i++) {
             y = y.add(0f);
@@ -275,12 +289,12 @@ class VariableTest {
     }
 
     @Test
-    void aTinyLinearModelLearnsWithPlainGradientDescent() {
+    void tinyLinearModelLearnsWithPlainGradientDescent() {
         // Learn y = 2x + 1 from four points; the loss must fall a lot.
-        Variable w = Variable.parameter(F.create(new float[]{0f}, new int[]{1, 1}));
-        Variable b = Variable.parameter(F.create(new float[]{0f}, new int[]{1}));
-        Variable xs = Variable.constant(F.create(new float[]{0, 1, 2, 3}, new int[]{4, 1}));
-        Variable ys = Variable.constant(F.create(new float[]{1, 3, 5, 7}, new int[]{4, 1}));
+        Variable w = Variable.parameter(F.create(new float[] {0f}, new int[] {1, 1}));
+        Variable b = Variable.parameter(F.create(new float[] {0f}, new int[] {1}));
+        Variable xs = Variable.constant(F.create(new float[] {0, 1, 2, 3}, new int[] {4, 1}));
+        Variable ys = Variable.constant(F.create(new float[] {1, 3, 5, 7}, new int[] {4, 1}));
         float first = 0;
         float last = 0;
         for (int step = 0; step < 300; step++) {

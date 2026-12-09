@@ -1,12 +1,11 @@
 package interface_adapter.generate_text;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.ArrayList;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * Unit tests for {@link GenerateTextPresenter}.
@@ -109,7 +108,7 @@ class GenerateTextPresenterTest {
     }
 
     @Test
-    void failureOnANewRequestDoesNotDisplayTextFromTheLastSuccess() {
+    void failureOnNewRequestDoesNotDisplayTextFromTheLastSuccess() {
         presenter.prepareProgressView("Previous output");
         presenter.prepareSuccessView();
 

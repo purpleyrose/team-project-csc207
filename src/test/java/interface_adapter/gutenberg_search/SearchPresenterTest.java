@@ -1,15 +1,17 @@
 package interface_adapter.gutenberg_search;
 
-import org.junit.jupiter.api.Test;
-import use_case.gutenberg_search.SearchBookOutputData;
-import use_case.gutenberg_search.SearchOutputData;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import javax.swing.SwingUtilities;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.junit.jupiter.api.Assertions.*;
+import javax.swing.SwingUtilities;
+import org.junit.jupiter.api.Test;
+import use_case.gutenberg_search.SearchBookOutputData;
+import use_case.gutenberg_search.SearchOutputData;
 
 class SearchPresenterTest {
 

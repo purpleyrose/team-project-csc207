@@ -1,8 +1,7 @@
 package use_case.save_load_model;
 
-import java.util.Optional;
-
 import entities.Model;
+import java.util.Optional;
 
 /**
  * Reads and replaces the model the rest of the app is using.

@@ -1,5 +1,8 @@
 package use_case.save_load_model;
 
+import entities.Model;
+import entities.ModelConfig;
+import entities.Tokenizer;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -8,10 +11,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
-
-import entities.Model;
-import entities.ModelConfig;
-import entities.Tokenizer;
 import model.BasicModelConfig;
 import torch.Tensor;
 
@@ -71,7 +70,8 @@ final class SaveLoadFakes {
 
         FakeModel(String architecture, int vocabSize, int contextLength) {
             this.config = new BasicModelConfig(architecture, vocabSize, contextLength, 0, 0, 0, 0,
-                    OptionalDouble.empty(), OptionalInt.empty(), OptionalDouble.empty(), Optional.empty());
+                    OptionalDouble.empty(), OptionalInt.empty(), OptionalDouble.empty(),
+                    Optional.empty());
         }
 
         @Override

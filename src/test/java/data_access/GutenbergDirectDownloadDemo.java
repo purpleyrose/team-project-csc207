@@ -1,18 +1,23 @@
 package data_access;
 
 import entities.GutenbergBook;
-import use_case.gutenberg_import.GutenbergTextCleaner;
-
 import java.util.List;
 import java.util.Locale;
+import use_case.gutenberg_import.GutenbergTextCleaner;
 
 /**
  * Optional manual integration demonstration. Run its main() in IntelliJ.
  * This is NOT a JUnit test and is never run by `mvn test`.
  */
 public final class GutenbergDirectDownloadDemo {
-    private GutenbergDirectDownloadDemo() { }
+    private GutenbergDirectDownloadDemo() {}
 
+    /**
+     * Searches Gutendex for a plain-text edition of A Modest Proposal, downloads and cleans it,
+     * and prints the character counts and the start of the cleaned text.
+     *
+     * @param args unused
+     */
     public static void main(String[] args) {
         GutendexSearchDataAccessObject search = new GutendexSearchDataAccessObject();
         GutendexDownloadDataAccessObject download = new GutendexDownloadDataAccessObject();
@@ -23,7 +28,8 @@ public final class GutenbergDirectDownloadDemo {
                 .filter(book -> book.getFormats().keySet().stream()
                         .anyMatch(key -> key.toLowerCase(Locale.ROOT).startsWith("text/plain")))
                 .findFirst()
-                .orElseThrow(() -> new IllegalStateException("No matching book with a plain-text edition"));
+                .orElseThrow(() -> new IllegalStateException(
+                        "No matching book with a plain-text edition"));
 
         System.out.println("Book: " + selected.getTitle() + " (" + selected.getId() + ")");
         String raw = download.downloadPlainText(selected);

@@ -1,8 +1,6 @@
 package data_access;
 
 import entities.GutenbergBook;
-import use_case.gutenberg_import.DownloadDataAccessInterface;
-
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -18,6 +16,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import use_case.gutenberg_import.DownloadDataAccessInterface;
 
 /**
  * Real HTTP data-access implementation for obtaining Gutenberg plain-text books.
@@ -62,7 +61,8 @@ public final class GutendexDownloadDataAccessObject implements DownloadDataAcces
                 .toList();
 
         if (candidates.isEmpty()) {
-            throw new IllegalStateException("No plain-text edition available for: " + book.getTitle());
+            throw new IllegalStateException(
+                    "No plain-text edition available for: " + book.getTitle());
         }
 
         IllegalStateException firstFailure = null;
@@ -123,18 +123,21 @@ public final class GutendexDownloadDataAccessObject implements DownloadDataAcces
                 text = text.substring(1);
             }
             if (text.isBlank()) {
-                throw new IllegalStateException("Gutenberg returned an empty book from " + uri.getHost());
+                throw new IllegalStateException(
+                        "Gutenberg returned an empty book from " + uri.getHost());
             }
             String beginning = text.stripLeading().toLowerCase(Locale.ROOT);
             if (beginning.startsWith("<!doctype html") || beginning.startsWith("<html")) {
-                throw new IllegalStateException("Gutenberg returned an HTML page instead of plain text");
+                throw new IllegalStateException(
+                        "Gutenberg returned an HTML page instead of plain text");
             }
             return text;
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Gutenberg download was interrupted", exception);
         } catch (IOException exception) {
-            throw new IllegalStateException("Could not contact Gutenberg at " + uri.getHost(), exception);
+            throw new IllegalStateException(
+                    "Could not contact Gutenberg at " + uri.getHost(), exception);
         }
     }
 
@@ -158,7 +161,8 @@ public final class GutendexDownloadDataAccessObject implements DownloadDataAcces
         try {
             return Charset.forName(declared);
         } catch (IllegalCharsetNameException | UnsupportedCharsetException exception) {
-            throw new IllegalStateException("Unsupported Gutenberg text charset: " + declared, exception);
+            throw new IllegalStateException(
+                    "Unsupported Gutenberg text charset: " + declared, exception);
         }
     }
 

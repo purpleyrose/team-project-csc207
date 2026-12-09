@@ -39,11 +39,13 @@ public class BatchSampler {
             throw new IllegalArgumentException("Batch size must be positive, got " + batchSize);
         }
         if (contextLength <= 0) {
-            throw new IllegalArgumentException("Context length must be positive, got " + contextLength);
+            throw new IllegalArgumentException(
+                    "Context length must be positive, got " + contextLength);
         }
         if (data.length < contextLength + 1) {
-            throw new IllegalArgumentException("Text has " + data.length + " tokens but needs at least "
-                    + (contextLength + 1) + " for a context length of " + contextLength);
+            throw new IllegalArgumentException("Text has " + data.length
+                    + " tokens but needs at least " + (contextLength + 1)
+                    + " for a context length of " + contextLength);
         }
         this.data = data.clone();
         this.batchSize = batchSize;

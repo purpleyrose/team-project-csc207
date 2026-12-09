@@ -7,6 +7,12 @@ import java.util.Objects;
 public class SearchOutputData {
     private final List<SearchBookOutputData> books;
 
+    /**
+     * Creates a search result.
+     *
+     * @param books the books found (copied)
+     * @throws NullPointerException if {@code books} is null
+     */
     public SearchOutputData(List<SearchBookOutputData> books) {
         this.books = List.copyOf(Objects.requireNonNull(books));
     }

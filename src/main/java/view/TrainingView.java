@@ -5,15 +5,6 @@ import interface_adapter.train_model.TrainingState;
 import interface_adapter.train_model.TrainingStatus;
 import interface_adapter.train_model.TrainingViewModel;
 import interface_adapter.train_model.TrainingViewModelListener;
-
-import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JTextField;
-import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -22,6 +13,14 @@ import java.awt.Font;
 import java.awt.GridLayout;
 import java.util.ArrayList;
 import java.util.List;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 
 /**
  * The Train tab: a hyperparameter form on the left, and on the right the
@@ -358,7 +357,8 @@ public class TrainingView extends JPanel implements TrainingViewModelListener {
         // Disable right away so a double-click can't start a second run before the first
         // update arrives. Every outcome (progress, success, failure) re-renders the button.
         trainButton.setEnabled(false);
-        if (!controller.execute(layers, heads, embedding, context, batch, steps, seed, learningRate)) {
+        if (!controller.execute(
+                layers, heads, embedding, context, batch, steps, seed, learningRate)) {
             trainButton.setEnabled(true); // the previous run's thread was still finishing up
         }
     }
@@ -431,8 +431,8 @@ public class TrainingView extends JPanel implements TrainingViewModelListener {
         boolean running = s.status == TrainingStatus.RUNNING;
         trainButton.setEnabled(!running);
         stopButton.setEnabled(running);
-        for (JTextField field : new JTextField[]{layersField, headsField, embeddingField,
-                contextField, learningRateField, batchField, stepsField, seedField}) {
+        for (JTextField field : new JTextField[] {layersField, headsField, embeddingField,
+            contextField, learningRateField, batchField, stepsField, seedField}) {
             field.setEnabled(!running);
         }
 

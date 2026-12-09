@@ -1,10 +1,7 @@
 package data_access;
 
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
-import use_case.export_text.ExportDestination;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -14,9 +11,11 @@ import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import use_case.export_text.ExportDestination;
 
 /**
  * Checks the UTF-8 contents of local exports and the files left in the destination
@@ -39,8 +38,9 @@ class LocalGeneratedTextWriterTest {
     }
 
     @Test
-    void reportsFailureWhenDestinationIsADirectory() {
-        assertThrows(IOException.class, () -> writer.write(ExportDestination.confirmedOverwrite(directory), "To be"));
+    void reportsFailureWhenDestinationIsDirectory() {
+        assertThrows(IOException.class,
+                () -> writer.write(ExportDestination.confirmedOverwrite(directory), "To be"));
     }
 
     @ParameterizedTest
@@ -53,7 +53,8 @@ class LocalGeneratedTextWriterTest {
         }
 
         ExportDestination selection = existingFile
-                ? ExportDestination.confirmedOverwrite(destination) : ExportDestination.newFile(destination);
+                ? ExportDestination.confirmedOverwrite(destination)
+                : ExportDestination.newFile(destination);
         // The stream can flush several buffers before encountering the unpaired surrogate.
         String malformedText = "valid text".repeat(8192) + '\uD800';
         assertThrows(IOException.class, () -> writer.write(selection, malformedText));
@@ -80,8 +81,9 @@ class LocalGeneratedTextWriterTest {
     }
 
     @Test
-    void createsNewExportOnAFileSystemWithoutHardLinks() throws IOException {
-        try (FileSystem zip = FileSystems.newFileSystem(directory.resolve("exports.zip"), Map.of("create", "true"))) {
+    void createsNewExportOnFileSystemWithoutHardLinks() throws IOException {
+        try (FileSystem zip = FileSystems.newFileSystem(
+                directory.resolve("exports.zip"), Map.of("create", "true"))) {
             Path target = zip.getPath("/continuation.txt");
             writer.write(ExportDestination.newFile(target), "First 🌙");
             assertThrows(FileAlreadyExistsException.class,

@@ -3,15 +3,13 @@ package use_case.save_load_model;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+import entities.Model;
 import java.io.IOException;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-
 import org.junit.jupiter.api.Test;
-
-import entities.Model;
 import use_case.save_load_model.SaveLoadFakes.FakeActiveModel;
 import use_case.save_load_model.SaveLoadFakes.FakeModel;
 import use_case.save_load_model.SaveLoadFakes.FakeWeights;
@@ -44,7 +42,8 @@ class LoadModelInteractorTest {
 
         assertEquals(List.of("load " + path), weights.calls);
         assertSame(loaded, activeModel.model);
-        assertEquals(List.of("loaded " + new LoadModelOutputData("hamlet.tgsw", "transformer", 65, 32)),
+        assertEquals(List.of("loaded "
+                + new LoadModelOutputData("hamlet.tgsw", "transformer", 65, 32)),
                 events);
     }
 
@@ -70,7 +69,8 @@ class LoadModelInteractorTest {
         load.execute(new LoadModelInputData(path));
 
         assertSame(previous, activeModel.model);
-        assertEquals(List.of("hamlet.tgsw is not a valid model file.\nChecksum mismatch: file is corrupted"),
+        assertEquals(List.of("hamlet.tgsw is not a valid model file.\n"
+                + "Checksum mismatch: file is corrupted"),
                 events);
     }
 
@@ -101,7 +101,7 @@ class LoadModelInteractorTest {
     }
 
     @Test
-    void canRetryAfterAFailure() {
+    void canRetryAfterFailure() {
         Model loaded = new FakeModel("bigram", 65, 1);
         weights.behaviour = (read, unused) -> {
             if (events.isEmpty()) {

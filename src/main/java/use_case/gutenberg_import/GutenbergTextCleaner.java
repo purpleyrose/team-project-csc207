@@ -10,8 +10,17 @@ public final class GutenbergTextCleaner {
     private static final Pattern END = Pattern.compile(
             "(?im)^\\*{3}\\s*END OF (?:THE|THIS) PROJECT GUTENBERG EBOOK.*?\\*{3}\\s*$");
 
-    private GutenbergTextCleaner() { }
+    private GutenbergTextCleaner() {}
 
+    /**
+     * Removes the Project Gutenberg header and footer markers from a book's text.
+     * Line endings are normalized to {@code \n}. If a complete start/end marker pair is not
+     * found, the normalized text is returned trimmed but otherwise unchanged.
+     *
+     * @param text the raw book text
+     * @return the cleaned, trimmed book text
+     * @throws IllegalArgumentException if {@code text} is null
+     */
     public static String clean(String text) {
         if (text == null) {
             throw new IllegalArgumentException("Book text cannot be null");

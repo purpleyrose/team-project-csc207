@@ -1,15 +1,17 @@
 package data_access;
 
-import entities.GutenbergBook;
-import org.junit.jupiter.api.Test;
-import use_case.gutenberg_import.GutenbergTextCleaner;
-import use_case.gutenberg_import.DownloadDataAccessInterface;
-import use_case.gutenberg_search.SearchDataAccessInterface;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import entities.GutenbergBook;
 import java.util.List;
 import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
+import use_case.gutenberg_import.DownloadDataAccessInterface;
+import use_case.gutenberg_import.GutenbergTextCleaner;
+import use_case.gutenberg_search.SearchDataAccessInterface;
 
 class InMemoryGutenbergDataAccessObjectTest {
     private final InMemoryGutenbergDataAccessObject dao =

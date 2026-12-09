@@ -1,8 +1,7 @@
 package use_case.save_load_model;
 
-import java.io.IOException;
-
 import entities.Model;
+import java.io.IOException;
 
 /**
  * Persists trained models so they can be reloaded without retraining.

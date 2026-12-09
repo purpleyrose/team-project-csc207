@@ -1,14 +1,13 @@
 package data_access;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import org.junit.jupiter.api.Test;
 
 /**
  * Test {@link LocalCorpusFileReader} combines text from local files.
@@ -17,7 +16,7 @@ public class LocalCorpusFileReaderTest {
 
     /**
      * Verifies that reader preserves the order of the selected files and
-     * insert a new line between their contents
+     * insert a new line between their contents.
      *
      * @throws IOException if either sample file cannot be read
      */

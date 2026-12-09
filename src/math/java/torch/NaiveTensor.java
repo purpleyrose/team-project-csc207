@@ -139,14 +139,15 @@ public class NaiveTensor implements Tensor {
     @Override
     public float get(int... indices) {
         if (indices.length != rank) {
-            throw new IllegalArgumentException("Expected " + rank + " indices, got " + indices.length + ".");
+            throw new IllegalArgumentException(
+                    "Expected " + rank + " indices, got " + indices.length + ".");
         }
         int flatIndex = 0;
         int stride = 1;
         for (int i = rank - 1; i >= 0; i--) {
             if (indices[i] < 0 || indices[i] >= shape[i]) {
-                throw new IndexOutOfBoundsException("Index " + indices[i] + " out of bounds for dim "
-                        + i + " with size " + shape[i] + ".");
+                throw new IndexOutOfBoundsException("Index " + indices[i]
+                        + " out of bounds for dim " + i + " with size " + shape[i] + ".");
             }
             flatIndex += indices[i] * stride;
             stride *= shape[i];
@@ -196,10 +197,10 @@ public class NaiveTensor implements Tensor {
                 result[i * cols + j] = sum;
             }
         }
-        return create(result, new int[]{rows, cols});
+        return create(result, new int[] {rows, cols});
     }
 
-    // ------------------------------------------------------- elementwise (tensor)
+    // ------------------------------------------------------- elementwise (tensor and scalar)
 
     /**
      * {@inheritDoc}
@@ -207,6 +208,14 @@ public class NaiveTensor implements Tensor {
     @Override
     public Tensor add(Tensor other) {
         return broadcast(other, (a, b) -> a + b, "add");
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Tensor add(float scalar) {
+        return map(x -> x + scalar);
     }
 
     /**
@@ -229,8 +238,32 @@ public class NaiveTensor implements Tensor {
      * {@inheritDoc}
      */
     @Override
+    public Tensor mul(float scalar) {
+        float[] result = new float[data.length];
+        for (int i = 0; i < data.length; i++) {
+            result[i] = data[i] * scalar;
+        }
+        return create(result, shape);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public Tensor div(Tensor other) {
         return broadcast(other, (a, b) -> a / b, "div");
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Tensor div(float scalar) {
+        float[] result = new float[data.length];
+        for (int i = 0; i < data.length; i++) {
+            result[i] = data[i] / scalar;
+        }
+        return create(result, shape);
     }
 
     /**
@@ -282,40 +315,6 @@ public class NaiveTensor implements Tensor {
             result[flat] = op.apply(this.get(idxA), other.get(idxB));
         }
         return create(result, outShape);
-    }
-
-    // ------------------------------------------------------- elementwise (scalar)
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public Tensor mul(float scalar) {
-        float[] result = new float[data.length];
-        for (int i = 0; i < data.length; i++) {
-            result[i] = data[i] * scalar;
-        }
-        return create(result, shape);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public Tensor div(float scalar) {
-        float[] result = new float[data.length];
-        for (int i = 0; i < data.length; i++) {
-            result[i] = data[i] / scalar;
-        }
-        return create(result, shape);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public Tensor add(float scalar) {
-        return map(x -> x + scalar);
     }
 
     // ------------------------------------------------------------------- unary
@@ -609,7 +608,8 @@ public class NaiveTensor implements Tensor {
      */
     private void checkAxis(int axis) {
         if (axis < 0 || axis >= rank) {
-            throw new IllegalArgumentException("Axis " + axis + " out of range for rank " + rank + ".");
+            throw new IllegalArgumentException(
+                    "Axis " + axis + " out of range for rank " + rank + ".");
         }
     }
 
@@ -620,6 +620,7 @@ public class NaiveTensor implements Tensor {
      */
     @Override
     public String toString() {
-        return getClass().getSimpleName() + "(shape=" + Arrays.toString(shape) + ", data=" + Arrays.toString(data) + ")";
+        return getClass().getSimpleName() + "(shape=" + Arrays.toString(shape)
+                + ", data=" + Arrays.toString(data) + ")";
     }
 }

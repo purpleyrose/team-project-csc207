@@ -1,15 +1,18 @@
 package interface_adapter.gutenberg_import;
 
-import org.junit.jupiter.api.Test;
-import use_case.gutenberg_import.ImportOutputData;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import javax.swing.SwingUtilities;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.junit.jupiter.api.Assertions.*;
+import javax.swing.SwingUtilities;
+import org.junit.jupiter.api.Test;
+import use_case.gutenberg_import.ImportOutputData;
 
 class ImportPresenterTest {
 

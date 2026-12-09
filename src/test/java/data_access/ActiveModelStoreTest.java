@@ -1,10 +1,20 @@
 package data_access;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import entities.CharTokenizer;
 import entities.Corpus;
 import entities.Model;
 import entities.ModelConfig;
 import entities.Tokenizer;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import model.BasicModelConfig;
 import model.DefaultModelFactory;
 import model.TransformerModel;
@@ -14,17 +24,6 @@ import trainer.LanguageModelTrainer;
 import use_case.generate_text.GenerationException;
 import use_case.generate_text.ModelGeneration;
 import use_case.train_model.TrainModelInputData;
-
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Tests for {@link ActiveModelStore} and {@link TrainedModelGeneration}. */
 class ActiveModelStoreTest {
@@ -84,7 +83,8 @@ class ActiveModelStoreTest {
     /** A null model is rejected. */
     @Test
     void rejectsNull() {
-        assertThrows(IllegalArgumentException.class, () -> new ActiveModelStore().setActiveModel(null));
+        assertThrows(IllegalArgumentException.class,
+                () -> new ActiveModelStore().setActiveModel(null));
     }
 
     /**
@@ -100,8 +100,10 @@ class ActiveModelStoreTest {
                 return "abc".repeat(50);
             }
         };
-        new LanguageModelTrainer(new DefaultModelFactory(), LanguageModelTrainer.BIGRAM, store::setActiveModel)
-                .train(corpus, new TrainModelInputData(1, 1, 8, 16, 8, 200, 7, 0.1f), (s, t, l) -> { });
+        new LanguageModelTrainer(new DefaultModelFactory(), LanguageModelTrainer.BIGRAM,
+                store::setActiveModel)
+                .train(corpus, new TrainModelInputData(1, 1, 8, 16, 8, 200, 7, 0.1f),
+                        (s, t, l) -> { });
 
         ModelGeneration generation = store.getActiveModel().orElseThrow();
         int next = best(generation.nextTokenScore(generation.encode("a")));
@@ -115,11 +117,11 @@ class ActiveModelStoreTest {
         TransformerModel model = smallTransformer();
         TrainedModelGeneration generation = new TrainedModelGeneration(model);
 
-        Tensor scores = generation.nextTokenScore(new int[]{0, 1, 2});
+        Tensor scores = generation.nextTokenScore(new int[] {0, 1, 2});
 
-        assertArrayEquals(new int[]{3}, scores.shape());
-        float[] all = model.forward(new int[]{0, 1, 2}).data().toArray();
-        assertArrayEquals(new float[]{all[6], all[7], all[8]}, scores.toArray(), 0f);
+        assertArrayEquals(new int[] {3}, scores.shape());
+        float[] all = model.forward(new int[] {0, 1, 2}).data().toArray();
+        assertArrayEquals(new float[] {all[6], all[7], all[8]}, scores.toArray(), 0f);
     }
 
     /** A context longer than the model's context length only uses its most recent tokens. */
@@ -127,8 +129,8 @@ class ActiveModelStoreTest {
     void longContextUsesOnlyTheMostRecentTokens() throws GenerationException {
         TrainedModelGeneration generation = new TrainedModelGeneration(smallTransformer());
 
-        Tensor fromLong = generation.nextTokenScore(new int[]{2, 2, 0, 1, 2, 1});
-        Tensor fromRecent = generation.nextTokenScore(new int[]{0, 1, 2, 1});
+        Tensor fromLong = generation.nextTokenScore(new int[] {2, 2, 0, 1, 2, 1});
+        Tensor fromRecent = generation.nextTokenScore(new int[] {0, 1, 2, 1});
 
         assertArrayEquals(fromRecent.toArray(), fromLong.toArray(), 0f);
     }
@@ -144,16 +146,17 @@ class ActiveModelStoreTest {
     void encodesAndDecodesWithTheModelsVocabulary() throws GenerationException {
         TrainedModelGeneration generation = new TrainedModelGeneration(smallTransformer());
 
-        assertArrayEquals(new int[]{2, 0, 1}, generation.encode("cab"));
+        assertArrayEquals(new int[] {2, 0, 1}, generation.encode("cab"));
         assertEquals("c", generation.decode(2));
     }
 
     /** A prompt with a character the model has never seen gets a clear message for the user. */
     @Test
-    void unknownCharacterGivesAClearMessage() {
+    void unknownCharacterGivesClearMessage() {
         TrainedModelGeneration generation = new TrainedModelGeneration(smallTransformer());
 
-        GenerationException e = assertThrows(GenerationException.class, () -> generation.encode("abz"));
+        GenerationException e =
+                assertThrows(GenerationException.class, () -> generation.encode("abz"));
 
         assertEquals("Character 'z' at index 2 is not in the vocabulary", e.getMessage());
     }
@@ -193,7 +196,8 @@ class ActiveModelStoreTest {
                 return List.of();
             }
         };
-        TransformerModel model = new TransformerModel(BasicModelConfig.transformer(3, 4, 8, 1, 2, 16), bpe, 1);
+        TransformerModel model =
+                new TransformerModel(BasicModelConfig.transformer(3, 4, 8, 1, 2, 16), bpe, 1);
 
         assertThrows(IllegalArgumentException.class, () -> new TrainedModelGeneration(model));
     }
@@ -210,11 +214,11 @@ class ActiveModelStoreTest {
     }
 
     @Test
-    void aLoadedModelReplacesTheTrainedOneForGeneration() throws GenerationException {
+    void loadedModelReplacesTheTrainedOneForGeneration() throws GenerationException {
         ActiveModelStore store = new ActiveModelStore();
         store.setActiveModel(smallTransformer());
-        TransformerModel loaded = new TransformerModel(BasicModelConfig.transformer(3, 2, 8, 1, 2, 16),
-                TOKENIZER, 2);
+        TransformerModel loaded = new TransformerModel(
+                BasicModelConfig.transformer(3, 2, 8, 1, 2, 16), TOKENIZER, 2);
 
         store.setCurrentModel(loaded);
 

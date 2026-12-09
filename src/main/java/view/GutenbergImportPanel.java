@@ -4,7 +4,18 @@ import interface_adapter.gutenberg_import.ImportController;
 import interface_adapter.gutenberg_import.ImportViewModel;
 import interface_adapter.gutenberg_search.SearchController;
 import interface_adapter.gutenberg_search.SearchViewModel;
-
+import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.GridLayout;
+import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -20,18 +31,6 @@ import javax.swing.JTextField;
 import javax.swing.ListCellRenderer;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
-import java.awt.BorderLayout;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.GridLayout;
-import java.beans.PropertyChangeEvent;
-import java.beans.PropertyChangeListener;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
 
 /**
  * Reusable Gutenberg search/import area intended for the Corpus screen.
@@ -56,10 +55,12 @@ public class GutenbergImportPanel extends JPanel {
     private final JLabel importStatus = Theme.caption("Select a plain-text book to import.");
     private final JLabel resultsCount = Theme.caption("No search results yet");
     private final JLabel selectedTitle = Theme.title("No book selected");
-    private final JLabel selectedAuthors = Theme.caption("Select a result above to see available formats.");
+    private final JLabel selectedAuthors =
+            Theme.caption("Select a result above to see available formats.");
     private final JTextArea selectedFormats = new JTextArea();
     private final JLabel corpusSummary = Theme.caption("");
-    private final DefaultListModel<SearchViewModel.BookResult> resultsModel = new DefaultListModel<>();
+    private final DefaultListModel<SearchViewModel.BookResult> resultsModel =
+            new DefaultListModel<>();
     private final JList<SearchViewModel.BookResult> resultsList = new JList<>(resultsModel);
 
     private final PropertyChangeListener searchListener = this::onSearchStateChanged;
@@ -150,7 +151,8 @@ public class GutenbergImportPanel extends JPanel {
 
         card.add(fullWidth(Theme.title("Project Gutenberg")));
         card.add(Box.createVerticalStrut(4));
-        card.add(fullWidth(Theme.caption("Find public-domain books to add to your training corpus.")));
+        card.add(fullWidth(
+                Theme.caption("Find public-domain books to add to your training corpus.")));
         card.add(Box.createVerticalStrut(16));
         card.add(fullWidth(Theme.overline("Title, author, or subject")));
         card.add(Box.createVerticalStrut(6));
@@ -185,11 +187,11 @@ public class GutenbergImportPanel extends JPanel {
     }
 
     private JPanel buildResultsCard() {
-        RoundedPanel card = card();
         JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
         header.add(Theme.title("Search results"), BorderLayout.WEST);
         header.add(resultsCount, BorderLayout.EAST);
+        RoundedPanel card = card();
         card.add(header, BorderLayout.NORTH);
 
         JScrollPane scroll = new JScrollPane(resultsList);
@@ -202,7 +204,6 @@ public class GutenbergImportPanel extends JPanel {
     }
 
     private JPanel buildSelectionCard() {
-        RoundedPanel card = card();
         JPanel contents = new JPanel();
         contents.setOpaque(false);
         contents.setLayout(new BoxLayout(contents, BoxLayout.Y_AXIS));
@@ -228,6 +229,7 @@ public class GutenbergImportPanel extends JPanel {
         contents.add(fullWidth(importStatus));
         contents.add(Box.createVerticalStrut(3));
         contents.add(fullWidth(corpusSummary));
+        RoundedPanel card = card();
         card.add(contents, BorderLayout.CENTER);
         return card;
     }
@@ -420,9 +422,10 @@ public class GutenbergImportPanel extends JPanel {
         }
 
         @Override
-        public Component getListCellRendererComponent(JList<? extends SearchViewModel.BookResult> list,
-                                                      SearchViewModel.BookResult book,
-                                                      int index, boolean selected, boolean focused) {
+        public Component getListCellRendererComponent(
+                JList<? extends SearchViewModel.BookResult> list,
+                SearchViewModel.BookResult book,
+                int index, boolean selected, boolean focused) {
             String authors = book.authors().isEmpty()
                     ? "Author unknown" : String.join(", ", book.authors());
             title.setText(truncate(book.title(), 55));

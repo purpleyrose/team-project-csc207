@@ -1,11 +1,10 @@
 package torch.optim;
 
+import java.util.ArrayList;
+import java.util.List;
 import torch.FastTensorFactory;
 import torch.TensorFactory;
 import torch.autograd.Parameter;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * The AdamW optimizer: Adam with decoupled weight decay.
@@ -68,13 +67,16 @@ public final class AdamW implements Optimizer {
             throw new IllegalArgumentException("AdamW needs at least one parameter");
         }
         if (!(learningRate > 0) || !Float.isFinite(learningRate)) {
-            throw new IllegalArgumentException("Learning rate must be positive and finite, got " + learningRate);
+            throw new IllegalArgumentException(
+                    "Learning rate must be positive and finite, got " + learningRate);
         }
         if (!(weightDecay >= 0) || !Float.isFinite(weightDecay)) {
-            throw new IllegalArgumentException("Weight decay must be zero or positive, got " + weightDecay);
+            throw new IllegalArgumentException(
+                    "Weight decay must be zero or positive, got " + weightDecay);
         }
         if (!(beta1 >= 0 && beta1 < 1) || !(beta2 >= 0 && beta2 < 1)) {
-            throw new IllegalArgumentException("Betas must be in [0, 1), got " + beta1 + " and " + beta2);
+            throw new IllegalArgumentException(
+                    "Betas must be in [0, 1), got " + beta1 + " and " + beta2);
         }
         if (!(epsilon > 0)) {
             throw new IllegalArgumentException("Epsilon must be positive, got " + epsilon);
@@ -109,10 +111,10 @@ public final class AdamW implements Optimizer {
             for (int k = 0; k < w.length; k++) {
                 m[k] = beta1 * m[k] + (1 - beta1) * g[k];
                 v[k] = beta2 * v[k] + (1 - beta2) * g[k] * g[k];
-                double mHat = m[k] / correction1;
-                double vHat = v[k] / correction2;
+                double correctedM = m[k] / correction1;
+                double correctedV = v[k] / correction2;
                 w[k] -= (float) (learningRate * weightDecay * w[k]);
-                w[k] -= (float) (learningRate * mHat / (Math.sqrt(vHat) + epsilon));
+                w[k] -= (float) (learningRate * correctedM / (Math.sqrt(correctedV) + epsilon));
             }
             p.set(FACTORY.create(w, p.value().shape()));
         }

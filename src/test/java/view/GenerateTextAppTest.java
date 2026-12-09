@@ -1,33 +1,5 @@
 package view;
 
-import app.AppBuilder;
-import app.GenerateTextDemo;
-import app.Main;
-import entities.Corpus;
-import entities.CorpusSource;
-import entities.SourceType;
-
-import interface_adapter.train_model.TrainModelController;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
-
-import javax.swing.JButton;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JTextArea;
-import javax.swing.JToggleButton;
-import javax.swing.SwingUtilities;
-import java.awt.Frame;
-import java.awt.GraphicsEnvironment;
-import java.awt.event.WindowEvent;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -42,7 +14,36 @@ import static view.GenerateTextTestControls.requireControl;
 import static view.GenerateTextTestControls.requireLabel;
 import static view.GenerateTextTestControls.textAtStatus;
 
-/** Checks Generate Text wiring in both launchers and window closure during an active training run. */
+import app.AppBuilder;
+import app.GenerateTextDemo;
+import app.Main;
+import entities.Corpus;
+import entities.CorpusSource;
+import entities.SourceType;
+import interface_adapter.train_model.TrainModelController;
+import java.awt.Frame;
+import java.awt.GraphicsEnvironment;
+import java.awt.event.WindowEvent;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JTextArea;
+import javax.swing.JToggleButton;
+import javax.swing.SwingUtilities;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+/**
+ * Checks Generate Text wiring in both launchers and window closure during an active training
+ * run.
+ */
 class GenerateTextAppTest {
 
     @Test
@@ -59,13 +60,15 @@ class GenerateTextAppTest {
     @Test
     void switchingToGenerateLetsTrainingFinish() throws Exception {
         assumeFalse(GraphicsEnvironment.isHeadless(), "Requires a Swing display");
-        JFrame frame = onEdt(() -> new AppBuilder().addTrainingView().addGenerateTextView().build());
+        JFrame frame = onEdt(() -> new AppBuilder().addTrainingView().addGenerateTextView()
+                .build());
         CountDownLatch finishTraining = new CountDownLatch(1);
         CompletableFuture<Boolean> interrupted = new CompletableFuture<>();
         try {
             SwingUtilities.invokeAndWait(() -> {
                 JLabel heading = requireLabel(frame, "Training run");
-                TrainingView training = (TrainingView) SwingUtilities.getAncestorOfClass(TrainingView.class, heading);
+                TrainingView training = (TrainingView) SwingUtilities.getAncestorOfClass(
+                        TrainingView.class, heading);
                 training.setTrainModelController(new TrainModelController(request -> {
                     try {
                         finishTraining.await();
@@ -88,7 +91,7 @@ class GenerateTextAppTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    void aSingleScreenHasNoTrainGenerateSwitch(boolean training) throws Exception {
+    void singleScreenHasNoTrainGenerateSwitch(boolean training) throws Exception {
         assumeFalse(GraphicsEnvironment.isHeadless(), "Requires a Swing display");
 
         SwingUtilities.invokeAndWait(() -> {
@@ -118,9 +121,13 @@ class GenerateTextAppTest {
     @Test
     void closingWhileTrainingInterruptsTheWorker() throws Exception {
         assumeFalse(GraphicsEnvironment.isHeadless(), "Requires a Swing display");
-        // The shared corpus starts empty, so give training enough text to keep running until the window closes.
-        Corpus corpus = new Corpus(List.of(new CorpusSource("test", SourceType.LOCAL_FILE, "abcdefgh ".repeat(500))));
-        JFrame frame = onEdt(() -> new AppBuilder().addTrainingView().addTrainModelUseCase(() -> corpus).build());        CompletableFuture<Void> stopped = new CompletableFuture<>();
+        // The shared corpus starts empty, so give training enough text to keep running until the
+        // window closes.
+        Corpus corpus = new Corpus(List.of(new CorpusSource("test", SourceType.LOCAL_FILE,
+                "abcdefgh ".repeat(500))));
+        JFrame frame = onEdt(() -> new AppBuilder().addTrainingView()
+                .addTrainModelUseCase(() -> corpus).build());
+        CompletableFuture<Void> stopped = new CompletableFuture<>();
         try {
             SwingUtilities.invokeAndWait(() -> {
                 requireLabel(frame, "Idle").addPropertyChangeListener("text", event -> {
@@ -157,7 +164,8 @@ class GenerateTextAppTest {
                         && "Text Generation Studio".equals(window.getTitle()))
                 .map(JFrame.class::cast)
                 .findFirst()
-                .orElseThrow(() -> new AssertionError("Launcher did not open Text Generation Studio")));
+                .orElseThrow(() -> new AssertionError(
+                        "Launcher did not open Text Generation Studio")));
 
         try {
             CompletableFuture<String> result = onEdt(() -> {
@@ -178,7 +186,7 @@ class GenerateTextAppTest {
 
                 GenerateTextView panel = (GenerateTextView) SwingUtilities.getAncestorOfClass(
                         GenerateTextView.class, prompt);
-                CompletableFuture<String> text = textAtStatus(
+                final CompletableFuture<String> text = textAtStatus(
                         requireLabel(panel, "Idle"), demo ? "Done" : "Failed", outputOf(panel));
 
                 ((JTextArea) prompt.getLabelFor()).setText("Hamlet");
@@ -188,7 +196,8 @@ class GenerateTextAppTest {
             });
 
             String output = result.get(5, TimeUnit.SECONDS);
-            assertEquals(demo, onEdt(() -> requireControl(frame, JButton.class, "Save Output").isEnabled()));
+            assertEquals(demo,
+                    onEdt(() -> requireControl(frame, JButton.class, "Save Output").isEnabled()));
             if (demo) {
                 // Any one complete phrase is a valid result from the random sampler.
                 assertTrue(List.of(
@@ -202,7 +211,8 @@ class GenerateTextAppTest {
             } else {
                 assertEquals("", output);
                 SwingUtilities.invokeAndWait(() -> assertTrue(
-                        requireLabel(frame, "Train or load a model before generating text.").isShowing()));
+                        requireLabel(frame, "Train or load a model before generating text.")
+                                .isShowing()));
             }
         } finally {
             SwingUtilities.invokeAndWait(frame::dispose);

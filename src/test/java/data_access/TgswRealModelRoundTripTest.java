@@ -1,19 +1,19 @@
 package data_access;
 
-import static org.junit.jupiter.api.Assertions.*;
-
-import java.nio.file.Path;
-import java.util.Map;
-
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 import entities.CharTokenizer;
 import entities.DefaultTokenizerFactory;
 import entities.Model;
+import java.nio.file.Path;
+import java.util.Map;
 import model.BasicModelConfig;
 import model.BigramModel;
 import model.DefaultModelFactory;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import torch.FastTensorFactory;
 import torch.Tensor;
 

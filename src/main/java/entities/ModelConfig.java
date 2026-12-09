@@ -30,30 +30,30 @@ public interface ModelConfig {
     /**
      * Returns the embedding (hidden) dimension.
      *
-     * @return the model dimension; divisible by {@link #getNHeads()}
+     * @return the model dimension; divisible by {@link #getNumHeads()}
      */
-    int getDModel();
+    int getModelDim();
 
     /**
      * Returns the number of transformer blocks.
      *
      * @return the number of layers
      */
-    int getNLayers();
+    int getNumLayers();
 
     /**
      * Returns the number of attention heads per block.
      *
      * @return the number of heads
      */
-    int getNHeads();
+    int getNumHeads();
 
     /**
      * Returns the hidden size of each block's feed-forward layer.
      *
      * @return the feed-forward dimension
      */
-    int getDFf();
+    int getFeedForwardDim();
 
     /**
      * Returns the learning rate used during training, if known.
@@ -82,7 +82,6 @@ public interface ModelConfig {
      * @return the corpus name, or empty if not recorded
      */
     Optional<String> getCorpusName();
-
 
     /**
      * Returns the model architecture.

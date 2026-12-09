@@ -1,8 +1,8 @@
 package use_case.train_model;
 
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.Test;
 
 /**
  * Unit tests for the train model use case's data transfer objects:

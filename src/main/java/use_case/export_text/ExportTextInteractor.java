@@ -27,8 +27,10 @@ public final class ExportTextInteractor implements ExportTextInputBoundary {
         try {
             writer.write(destination, request.displayedText());
         } catch (IOException | RuntimeException error) {
-            String detail = error instanceof FileAlreadyExistsException && !destination.overwriteApproved()
-                    ? "A file with this name now exists. Choose another name or confirm replacement."
+            String detail = error instanceof FileAlreadyExistsException
+                    && !destination.overwriteApproved()
+                    ? "A file with this name now exists. Choose another name or confirm "
+                            + "replacement."
                     : error.getMessage();
             String message = "Could not save " + destination.path().getFileName() + ".";
             presenter.prepareFailureView(detail == null ? message : message + "\n" + detail);

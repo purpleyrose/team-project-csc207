@@ -1,8 +1,12 @@
 package trainer;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 /** Tests for {@link BatchSampler} and {@link Batch}. */
 class BatchSamplerTest {
@@ -62,8 +66,8 @@ class BatchSamplerTest {
     @Test
     void textOfExactlyOneWindowPlusOneTokenWorks() {
         Batch batch = new BatchSampler(range(5), 2, 4, 0).next();
-        assertArrayEquals(new int[]{0, 1, 2, 3, 0, 1, 2, 3}, batch.inputs());
-        assertArrayEquals(new int[]{1, 2, 3, 4, 1, 2, 3, 4}, batch.targets());
+        assertArrayEquals(new int[] {0, 1, 2, 3, 0, 1, 2, 3}, batch.inputs());
+        assertArrayEquals(new int[] {1, 2, 3, 4, 1, 2, 3, 4}, batch.targets());
     }
 
     @Test
@@ -73,7 +77,8 @@ class BatchSamplerTest {
         assertThrows(IllegalArgumentException.class, () -> new BatchSampler(range(10), 1, 0, 0));
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                 () -> new BatchSampler(range(50), 1, 256, 0));
-        assertTrue(e.getMessage().contains("50 tokens") && e.getMessage().contains("257"), e.getMessage());
+        assertTrue(e.getMessage().contains("50 tokens") && e.getMessage().contains("257"),
+                e.getMessage());
     }
 
     @Test
@@ -87,10 +92,10 @@ class BatchSamplerTest {
     @Test
     void batchCopiesArraysInAndOut() {
         int[] in = {1, 2};
-        Batch batch = new Batch(in, new int[]{2, 3});
+        Batch batch = new Batch(in, new int[] {2, 3});
         in[0] = 99;
         batch.inputs()[1] = 99;
-        assertArrayEquals(new int[]{1, 2}, batch.inputs());
+        assertArrayEquals(new int[] {1, 2}, batch.inputs());
     }
 
     @Test

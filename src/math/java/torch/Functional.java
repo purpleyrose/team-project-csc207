@@ -112,8 +112,8 @@ public final class Functional {
      */
     private static void checkShape(String name, Tensor t, int[] expected) {
         if (!Arrays.equals(t.shape(), expected)) {
-            throw new IllegalArgumentException(name + " must have shape " + Arrays.toString(expected)
-                    + ", got " + Arrays.toString(t.shape()) + ".");
+            throw new IllegalArgumentException(name + " must have shape "
+                    + Arrays.toString(expected) + ", got " + Arrays.toString(t.shape()) + ".");
         }
     }
 }

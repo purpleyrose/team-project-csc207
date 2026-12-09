@@ -2,13 +2,21 @@
 package data_access;
 
 import entities.GutenbergBook;
-import use_case.gutenberg_import.GutenbergTextCleaner;
-
 import java.util.List;
 import java.util.Map;
+import use_case.gutenberg_import.GutenbergTextCleaner;
 
+/**
+ * Manual demonstration that downloads A Modest Proposal directly from Project Gutenberg and
+ * prints the raw and cleaned character counts. This is not a JUnit test.
+ */
 public class GutenbergLiveDownloadDemo {
 
+    /**
+     * Downloads the book from a hard-coded Gutenberg URL, cleans it, and prints a preview.
+     *
+     * @param args unused
+     */
     public static void main(String[] args) {
 
         // Manually provide Gutenberg metadata,

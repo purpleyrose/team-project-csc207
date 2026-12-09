@@ -6,6 +6,11 @@ import entities.GutenbergBook;
 public class ImportInputData {
     private final GutenbergBook book;
 
+    /**
+     * Creates input data for importing the given book.
+     *
+     * @param book the selected Gutenberg book
+     */
     public ImportInputData(GutenbergBook book) {
         this.book = book;
     }

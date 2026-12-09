@@ -1,19 +1,20 @@
 package interface_adapter.gutenberg_search;
 
-import org.junit.jupiter.api.Test;
-import use_case.gutenberg_search.SearchInputBoundary;
-import use_case.gutenberg_search.SearchInputData;
-import use_case.gutenberg_search.SearchOutputBoundary;
-import use_case.gutenberg_search.SearchOutputData;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import javax.swing.SwingUtilities;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
-
-import static org.junit.jupiter.api.Assertions.*;
+import javax.swing.SwingUtilities;
+import org.junit.jupiter.api.Test;
+import use_case.gutenberg_search.SearchInputBoundary;
+import use_case.gutenberg_search.SearchInputData;
+import use_case.gutenberg_search.SearchOutputBoundary;
+import use_case.gutenberg_search.SearchOutputData;
 
 class SearchControllerTest {
 
@@ -79,7 +80,9 @@ class SearchControllerTest {
             }
         });
         SearchController controller = new SearchController(
-                data -> { throw new IllegalStateException("Unexpected test failure"); }, model);
+                data -> {
+                    throw new IllegalStateException("Unexpected test failure");
+                }, model);
         SwingUtilities.invokeAndWait(() -> assertTrue(controller.execute("x", null, null, false)));
         assertTrue(failed.await(3, TimeUnit.SECONDS));
         assertFalse(model.getState().searching());

@@ -1,16 +1,21 @@
 package interface_adapter.train_model;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import use_case.train_model.TrainModelInputBoundary;
-import use_case.train_model.TrainModelInputData;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import use_case.train_model.TrainModelInputBoundary;
+import use_case.train_model.TrainModelInputData;
 
 /**
  * Unit tests for {@link TrainModelController}.
@@ -24,7 +29,8 @@ class TrainModelControllerTest {
 
     /** Input boundary that records each request instead of training anything. */
     private static class RecordingInteractor implements TrainModelInputBoundary {
-        final List<TrainModelInputData> received = java.util.Collections.synchronizedList(new ArrayList<>());
+        final List<TrainModelInputData> received =
+                java.util.Collections.synchronizedList(new ArrayList<>());
 
         @Override
         public void execute(TrainModelInputData inputData) {
@@ -152,7 +158,7 @@ class TrainModelControllerTest {
     }
 
     @Test
-    void executeIsIgnoredWhileARunIsInProgress() throws InterruptedException {
+    void executeIsIgnoredWhileRunIsInProgress() throws InterruptedException {
         BlockingInteractor blocking = new BlockingInteractor();
         TrainModelController c = new TrainModelController(blocking);
         c.execute(1, 1, 16, 8, 2, 10, 0, 0.1f);

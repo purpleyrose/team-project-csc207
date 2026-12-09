@@ -3,6 +3,15 @@ package trainer;
 import entities.CharTokenizer;
 import entities.Corpus;
 import entities.ModelFactory;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.function.Consumer;
 import model.BasicModelConfig;
 import model.TrainableModel;
 import torch.Tensor;
@@ -13,16 +22,6 @@ import torch.optim.Optimizer;
 import use_case.train_model.ModelTrainer;
 import use_case.train_model.TrainModelInputData;
 import use_case.train_model.TrainingListener;
-
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.function.Consumer;
 
 /**
  * Trains a character-level language model on the corpus text.
@@ -94,8 +93,10 @@ public class LanguageModelTrainer implements ModelTrainer {
      * @param factory      builds the model
      * @param architecture {@link #TRANSFORMER} or {@link #BIGRAM}
      * @param onTrained    receives the model when training ends, including when it is stopped early
-     * @param maxThreads   the most worker threads to use; 1 runs every window on the training thread
-     * @throws IllegalArgumentException if the architecture is neither, or {@code maxThreads} is not positive
+     * @param maxThreads   the most worker threads to use; 1 runs every window on the training
+     *                     thread
+     * @throws IllegalArgumentException if the architecture is neither, or {@code maxThreads} is
+     *                                  not positive
      */
     public LanguageModelTrainer(ModelFactory factory, String architecture,
                                 Consumer<TrainableModel> onTrained, int maxThreads) {
@@ -112,7 +113,8 @@ public class LanguageModelTrainer implements ModelTrainer {
     }
 
     @Override
-    public float train(Corpus corpus, TrainModelInputData inputData, TrainingListener trainingListener) {
+    public float train(Corpus corpus, TrainModelInputData inputData,
+                       TrainingListener trainingListener) {
         String text = corpus.getFullText();
         CharTokenizer tokenizer = CharTokenizer.fromText(text);
         int[] data = tokenizer.encode(text);
@@ -120,13 +122,17 @@ public class LanguageModelTrainer implements ModelTrainer {
         int contextLength = Math.min(inputData.getContextLength(), data.length - 1);
 
         BasicModelConfig config = configFor(tokenizer.tokens().size(), contextLength, inputData);
-        TrainableModel model = (TrainableModel) factory.create(config, tokenizer, inputData.getSeed());
+        TrainableModel model =
+                (TrainableModel) factory.create(config, tokenizer, inputData.getSeed());
         List<Parameter> parameters = model.trainableParameters();
         Optimizer optimizer = new AdamW(parameters, inputData.getLearningRate(), 0f);
-        BatchSampler sampler = new BatchSampler(data, inputData.getBatchSize(), contextLength, inputData.getSeed());
+        BatchSampler sampler = new BatchSampler(
+                data, inputData.getBatchSize(), contextLength, inputData.getSeed());
 
         int threads = Math.min(maxThreads, inputData.getBatchSize());
-        ExecutorService pool = threads > 1 ? Executors.newFixedThreadPool(threads, LanguageModelTrainer::worker) : null;
+        ExecutorService pool = threads > 1
+                ? Executors.newFixedThreadPool(threads, LanguageModelTrainer::worker)
+                : null;
         int totalSteps = inputData.getTrainingSteps();
         BestModelKeeper keeper = new BestModelKeeper();
         float loss;
@@ -136,9 +142,11 @@ public class LanguageModelTrainer implements ModelTrainer {
                     break;
                 }
                 try {
-                    loss = trainingStep(model, parameters, sampler.next(), contextLength, optimizer, pool);
+                    loss = trainingStep(
+                            model, parameters, sampler.next(), contextLength, optimizer, pool);
                 } catch (InterruptedException e) {
-                    // Stop was pressed while the workers were running: keep the flag for the interactor.
+                    // Stop was pressed while the workers were running: keep the flag for the
+                    // interactor.
                     Thread.currentThread().interrupt();
                     break;
                 }
@@ -163,13 +171,14 @@ public class LanguageModelTrainer implements ModelTrainer {
      * @param inputData     the training form's settings
      * @return the settings
      */
-    private BasicModelConfig configFor(int vocabSize, int contextLength, TrainModelInputData inputData) {
+    private BasicModelConfig configFor(int vocabSize, int contextLength,
+                                       TrainModelInputData inputData) {
         if (BIGRAM.equals(architecture)) {
             return BasicModelConfig.bigram(vocabSize, contextLength);
         }
-        int dModel = inputData.getEmbeddingSize();
-        return BasicModelConfig.transformer(vocabSize, contextLength, dModel,
-                inputData.getLayers(), inputData.getHeads(), FF_MULTIPLIER * dModel);
+        int modelDim = inputData.getEmbeddingSize();
+        return BasicModelConfig.transformer(vocabSize, contextLength, modelDim,
+                inputData.getLayers(), inputData.getHeads(), FF_MULTIPLIER * modelDim);
     }
 
     /**
@@ -185,8 +194,9 @@ public class LanguageModelTrainer implements ModelTrainer {
      * @return the mean cross-entropy over the windows
      * @throws InterruptedException if this thread is interrupted while waiting for the workers
      */
-    static float trainingStep(TrainableModel model, List<Parameter> parameters, Batch batch, int contextLength,
-                              Optimizer optimizer, ExecutorService pool) throws InterruptedException {
+    static float trainingStep(TrainableModel model, List<Parameter> parameters, Batch batch,
+                              int contextLength, Optimizer optimizer, ExecutorService pool)
+            throws InterruptedException {
         int[] inputs = batch.inputs();
         int[] targets = batch.targets();
         int windows = inputs.length / contextLength;
@@ -226,7 +236,8 @@ public class LanguageModelTrainer implements ModelTrainer {
      * @param inputs     the window's token IDs
      * @param targets    the token that follows each input
      * @param scale      what this window's loss counts for: 1 / number of windows
-     * @return the scaled loss and one gradient per parameter ({@code null} where a parameter got none)
+     * @return the scaled loss and one gradient per parameter ({@code null} where a parameter got
+     *         none)
      */
     private static WindowResult runWindow(TrainableModel model, List<Parameter> parameters,
                                           int[] inputs, int[] targets, float scale) {
@@ -277,7 +288,8 @@ public class LanguageModelTrainer implements ModelTrainer {
      * @return the results, in window order
      * @throws InterruptedException if this thread is interrupted while waiting
      */
-    private static List<WindowResult> runOnPool(List<Callable<WindowResult>> tasks, ExecutorService pool)
+    private static List<WindowResult> runOnPool(List<Callable<WindowResult>> tasks,
+                                                ExecutorService pool)
             throws InterruptedException {
         List<WindowResult> results = new ArrayList<>();
         for (Future<WindowResult> future : pool.invokeAll(tasks)) {
@@ -310,7 +322,8 @@ public class LanguageModelTrainer implements ModelTrainer {
      * One window's contribution to a training step.
      *
      * @param loss      the window's cross-entropy, already divided by the number of windows
-     * @param gradients one gradient per trainable parameter, in parameter order; {@code null} where none
+     * @param gradients one gradient per trainable parameter, in parameter order; {@code null}
+     *                  where none
      */
     record WindowResult(float loss, Tensor[] gradients) {
     }

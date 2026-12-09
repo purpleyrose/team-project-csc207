@@ -1,16 +1,16 @@
 package view;
 
-import javax.swing.BorderFactory;
-import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JTextField;
-import javax.swing.border.Border;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GraphicsEnvironment;
 import java.util.Arrays;
 import java.util.List;
+import javax.swing.BorderFactory;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JTextField;
+import javax.swing.border.Border;
 
 /**
  * Colours, fonts and small component factories shared by every view, so the
@@ -166,7 +166,8 @@ public final class Theme {
      * @return the same component
      */
     public static <T extends JComponent> T fixHeight(T component) {
-        component.setMaximumSize(new Dimension(Integer.MAX_VALUE, component.getPreferredSize().height));
+        component.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, component.getPreferredSize().height));
         component.setAlignmentX(JComponent.LEFT_ALIGNMENT);
         return component;
     }

@@ -46,7 +46,8 @@ public class FakeModelTrainer implements ModelTrainer {
      * @return the loss from the last step that ran
      */
     @Override
-    public float train(Corpus corpus, TrainModelInputData inputData, TrainingListener trainingListener) {
+    public float train(Corpus corpus, TrainModelInputData inputData,
+                       TrainingListener trainingListener) {
         int totalSteps = inputData.getTrainingSteps();
         // Guard the decay scale so zero steps doesn't compute 0 / 0.0 = NaN.
         double decayScale = 0.15 * Math.max(1, totalSteps);
@@ -64,6 +65,5 @@ public class FakeModelTrainer implements ModelTrainer {
         return loss;
 
     }
-
 
 }

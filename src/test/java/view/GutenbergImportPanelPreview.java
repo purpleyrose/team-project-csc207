@@ -6,26 +6,30 @@ import interface_adapter.gutenberg_import.ImportViewModel;
 import interface_adapter.gutenberg_search.SearchController;
 import interface_adapter.gutenberg_search.SearchPresenter;
 import interface_adapter.gutenberg_search.SearchViewModel;
+import java.awt.Dimension;
+import java.util.List;
+import java.util.Map;
+import javax.swing.JFrame;
+import javax.swing.JScrollPane;
+import javax.swing.SwingUtilities;
 import use_case.gutenberg_import.ImportInputBoundary;
 import use_case.gutenberg_import.ImportOutputData;
 import use_case.gutenberg_search.SearchBookOutputData;
 import use_case.gutenberg_search.SearchInputBoundary;
 import use_case.gutenberg_search.SearchOutputData;
 
-import javax.swing.JFrame;
-import javax.swing.JScrollPane;
-import javax.swing.SwingUtilities;
-import java.awt.Dimension;
-import java.util.List;
-import java.util.Map;
-
 /**
  * Optional preview: run this main method in IntelliJ to see Step 3 without
  * modifying AppBuilder or relying on Gutendex/network availability.
  */
 public final class GutenbergImportPanelPreview {
-    private GutenbergImportPanelPreview() { }
+    private GutenbergImportPanelPreview() {}
 
+    /**
+     * Opens the Gutenberg import panel preview window with stubbed search and import use cases.
+     *
+     * @param args ignored
+     */
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             SearchViewModel searchModel = new SearchViewModel();

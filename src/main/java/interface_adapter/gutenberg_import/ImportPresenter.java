@@ -1,15 +1,19 @@
 package interface_adapter.gutenberg_import;
 
+import java.util.Objects;
+import javax.swing.SwingUtilities;
 import use_case.gutenberg_import.ImportOutputBoundary;
 import use_case.gutenberg_import.ImportOutputData;
-
-import javax.swing.SwingUtilities;
-import java.util.Objects;
 
 /** Converts the import use case's output into observable Swing presentation state. */
 public class ImportPresenter implements ImportOutputBoundary {
     private final ImportViewModel viewModel;
 
+    /**
+     * Creates a presenter that updates the given view model.
+     *
+     * @param viewModel the view model to update with import results
+     */
     public ImportPresenter(ImportViewModel viewModel) {
         this.viewModel = Objects.requireNonNull(viewModel, "viewModel");
     }

@@ -1,7 +1,6 @@
 package interface_adapter.save_load_model;
 
 import java.nio.file.Path;
-
 import use_case.save_load_model.LoadModelInputBoundary;
 import use_case.save_load_model.LoadModelInputData;
 import use_case.save_load_model.SaveModelInputBoundary;

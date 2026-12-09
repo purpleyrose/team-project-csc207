@@ -11,7 +11,7 @@ import torch.Tensor;
  * requested temperature. The interactor sends each decoded piece of text to the
  * {@link GenerateTextOutputBoundary} in generation order.</p>
  */
-public class GenerateTextInteractor implements GenerateTextInputBoundary{
+public class GenerateTextInteractor implements GenerateTextInputBoundary {
 
     /** Source of the active model and its matching tokenizer. */
     private final GenerateTextDataAccessInterface dataAccess;
@@ -53,8 +53,8 @@ public class GenerateTextInteractor implements GenerateTextInputBoundary{
         try {
             if (!Thread.currentThread().isInterrupted()) {
                 validate(inputData);
-                ModelGeneration model = dataAccess.getActiveModel().orElseThrow(
-                        () -> new GenerationException("Train or load a model before generating text."));
+                ModelGeneration model = dataAccess.getActiveModel().orElseThrow(() ->
+                        new GenerationException("Train or load a model before generating text."));
                 generate(inputData, model);
             }
         } catch (GenerationException exception) {
@@ -81,14 +81,14 @@ public class GenerateTextInteractor implements GenerateTextInputBoundary{
      */
     private static void validate(GenerateTextInputData inputData) throws GenerationException {
 
-        if (inputData == null || inputData.getPrompt() == null || inputData.getPrompt().isEmpty()){
+        if (inputData == null || inputData.getPrompt() == null || inputData.getPrompt().isEmpty()) {
             throw new GenerationException("Enter a prompt before generating text.");
         }
-        if (inputData.getMaxTokens() < 1){
+        if (inputData.getMaxTokens() < 1) {
             throw new GenerationException("Choose at least one new token.");
         }
         float temperature = inputData.getTemperature();
-        if (!Float.isFinite(temperature) || temperature <= 0){
+        if (!Float.isFinite(temperature) || temperature <= 0) {
             throw new GenerationException("Choose a finite generation temperature greater than 0.");
         }
 
@@ -104,12 +104,13 @@ public class GenerateTextInteractor implements GenerateTextInputBoundary{
      * @throws GenerationException if the context length is invalid, the prompt
      *         produces no tokens, or encoding, prediction, sampling, or decoding fails
      */
-    private void generate(GenerateTextInputData inputData, ModelGeneration model) throws GenerationException {
+    private void generate(GenerateTextInputData inputData, ModelGeneration model)
+            throws GenerationException {
         final int contextLength;
         final int[] promptTokens;
         try {
             contextLength = model.getContextLength();
-            if (contextLength <= 0){
+            if (contextLength <= 0) {
                 throw new GenerationException("Load a model with a positive context length.");
             }
             promptTokens = model.encode(inputData.getPrompt());
@@ -130,7 +131,7 @@ public class GenerateTextInteractor implements GenerateTextInputBoundary{
             }
             int nextToken;
             String text;
-            try{
+            try {
                 Tensor scores = model.nextTokenScore(context);
                 nextToken = sampler.sample(scores, inputData.getTemperature());
                 text = model.decode(nextToken);

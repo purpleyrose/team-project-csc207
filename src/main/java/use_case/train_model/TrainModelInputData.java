@@ -15,7 +15,6 @@ public class TrainModelInputData {
 
     private final int embeddingSize;
 
-
     private final int contextLength;
 
     private final int batchSize;
@@ -26,7 +25,20 @@ public class TrainModelInputData {
 
     private final float learningRate;
 
-    public TrainModelInputData(int layers, int heads, int embeddingSize, int contextLength, int batchSize, int trainingSteps, int seed, float learningRate) {
+    /**
+     * Creates a training request.
+     *
+     * @param layers the number of transformer layers
+     * @param heads the number of attention heads
+     * @param embeddingSize the embedding dimension
+     * @param contextLength the context window length in tokens
+     * @param batchSize the number of sequences per training batch
+     * @param trainingSteps the number of training steps to run
+     * @param seed the random seed
+     * @param learningRate the optimizer learning rate
+     */
+    public TrainModelInputData(int layers, int heads, int embeddingSize, int contextLength,
+            int batchSize, int trainingSteps, int seed, float learningRate) {
         this.layers = layers;
         this.heads = heads;
         this.embeddingSize = embeddingSize;
@@ -68,6 +80,5 @@ public class TrainModelInputData {
     public float getLearningRate() {
         return learningRate;
     }
-
 
 }

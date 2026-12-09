@@ -5,21 +5,19 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
-
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-
 import data_access.ActiveModelStore;
 import data_access.TgswModelWeightsDataAccessObject;
 import entities.CharTokenizer;
 import entities.DefaultTokenizerFactory;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import model.BasicModelConfig;
 import model.DefaultModelFactory;
 import model.TransformerModel;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import torch.FastTensorFactory;
 import use_case.generate_text.ModelGeneration;
 import use_case.save_load_model.LoadModelInputData;
@@ -69,17 +67,20 @@ class SaveLoadModelEndToEndTest {
     };
 
     @Test
-    void aSavedModelGeneratesTheSameScoresAfterLoading() throws Exception {
+    void savedModelGeneratesTheSameScoresAfterLoading() throws Exception {
         CharTokenizer tokenizer = CharTokenizer.fromText("to be or not to be\n");
         TransformerModel trained = new TransformerModel(
-                BasicModelConfig.transformer(tokenizer.tokens().size(), 8, 16, 2, 4, 32), tokenizer, 207);
+                BasicModelConfig.transformer(tokenizer.tokens().size(), 8, 16, 2, 4, 32),
+                tokenizer, 207);
         ActiveModelStore before = new ActiveModelStore();
         before.setActiveModel(trained);
         Path file = dir.resolve("hamlet.tgsw");
 
-        new SaveModelInteractor(before, weights, savePresenter).execute(new SaveModelInputData(file));
+        new SaveModelInteractor(before, weights, savePresenter)
+                .execute(new SaveModelInputData(file));
         ActiveModelStore after = new ActiveModelStore();
-        new LoadModelInteractor(weights, after, loadPresenter).execute(new LoadModelInputData(file));
+        new LoadModelInteractor(weights, after, loadPresenter)
+                .execute(new LoadModelInputData(file));
 
         assertEquals(List.of("saved hamlet.tgsw", "loaded " + new LoadModelOutputData(
                 "hamlet.tgsw", "transformer", tokenizer.tokens().size(), 8)), events);
@@ -92,21 +93,24 @@ class SaveLoadModelEndToEndTest {
     }
 
     @Test
-    void aCorruptedFileLeavesTheTrainedModelActive() throws Exception {
+    void corruptedFileLeavesTheTrainedModelActive() throws Exception {
         CharTokenizer tokenizer = CharTokenizer.fromText("abc");
         TransformerModel trained = new TransformerModel(
                 BasicModelConfig.transformer(3, 4, 8, 1, 2, 16), tokenizer, 1);
         ActiveModelStore store = new ActiveModelStore();
         store.setActiveModel(trained);
         Path file = dir.resolve("broken.tgsw");
-        new SaveModelInteractor(store, weights, savePresenter).execute(new SaveModelInputData(file));
+        new SaveModelInteractor(store, weights, savePresenter)
+                .execute(new SaveModelInputData(file));
         byte[] bytes = Files.readAllBytes(file);
         bytes[bytes.length / 2] ^= 0x5A;
         Files.write(file, bytes);
 
-        new LoadModelInteractor(weights, store, loadPresenter).execute(new LoadModelInputData(file));
+        new LoadModelInteractor(weights, store, loadPresenter)
+                .execute(new LoadModelInputData(file));
 
         assertSame(trained, store.getModel().orElseThrow());
-        assertTrue(events.get(1).startsWith("broken.tgsw is not a valid model file."), events.get(1));
+        assertTrue(events.get(1).startsWith("broken.tgsw is not a valid model file."),
+                events.get(1));
     }
 }

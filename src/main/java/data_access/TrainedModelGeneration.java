@@ -1,12 +1,11 @@
 package data_access;
 
 import entities.CharTokenizer;
+import java.util.Arrays;
 import model.TrainableModel;
 import torch.Tensor;
 import use_case.generate_text.GenerationException;
 import use_case.generate_text.ModelGeneration;
-
-import java.util.Arrays;
 
 /**
  * Lets Generate Text use a trained model: encodes the prompt with the model's
@@ -66,7 +65,8 @@ public final class TrainedModelGeneration implements ModelGeneration {
         int[] window = context.length > contextLength
                 ? Arrays.copyOfRange(context, context.length - contextLength, context.length)
                 : context;
-        // [window.length, vocabSize]: one row of scores per position; the last row predicts what comes next.
+        // [window.length, vocabSize]: one row of scores per position; the last row predicts
+        // what comes next.
         Tensor logits = model.forward(window).data();
         int last = window.length - 1;
         return logits.slice(0, last, last + 1).reshape(model.config().getVocabSize());

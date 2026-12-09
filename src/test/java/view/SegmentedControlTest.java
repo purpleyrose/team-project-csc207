@@ -1,14 +1,13 @@
 package view;
 
-import org.junit.jupiter.api.Test;
-
-import javax.swing.JToggleButton;
-import java.util.ArrayList;
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.List;
+import javax.swing.JToggleButton;
+import org.junit.jupiter.api.Test;
 
 /** Tests for {@link SegmentedControl}. */
 class SegmentedControlTest {
@@ -54,7 +53,7 @@ class SegmentedControlTest {
 
     /** A disabled option can't be chosen. */
     @Test
-    void aDisabledOptionCannotBeChosen() {
+    void disabledOptionCannotBeChosen() {
         SegmentedControl control = new SegmentedControl(Theme.BORDER);
         List<String> chosen = new ArrayList<>();
         JToggleButton first = control.addOption("One", () -> { });

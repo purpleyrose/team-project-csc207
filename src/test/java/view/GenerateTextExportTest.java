@@ -1,22 +1,20 @@
 package view;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
+import static view.GenerateTextTestControls.onEdt;
+import static view.GenerateTextTestControls.outputOf;
+import static view.GenerateTextTestControls.requireControl;
+import static view.GenerateTextTestControls.requireLabel;
+
 import data_access.LocalGeneratedTextWriter;
 import interface_adapter.export_text.ExportTextController;
 import interface_adapter.export_text.ExportTextPresenter;
 import interface_adapter.generate_text.GenerateTextController;
 import interface_adapter.generate_text.GenerateTextPresenter;
 import interface_adapter.generate_text.GenerateTextViewModel;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
-import use_case.export_text.ExportDestination;
-import use_case.export_text.ExportTextInteractor;
-import use_case.export_text.GeneratedTextWriter;
-
-import javax.swing.JButton;
-import javax.swing.JFrame;
-import javax.swing.SwingUtilities;
 import java.awt.GraphicsEnvironment;
 import java.awt.event.WindowEvent;
 import java.io.IOException;
@@ -26,15 +24,16 @@ import java.nio.file.Path;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeFalse;
-import static view.GenerateTextTestControls.onEdt;
-import static view.GenerateTextTestControls.outputOf;
-import static view.GenerateTextTestControls.requireControl;
-import static view.GenerateTextTestControls.requireLabel;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.SwingUtilities;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import use_case.export_text.ExportDestination;
+import use_case.export_text.ExportTextInteractor;
+import use_case.export_text.GeneratedTextWriter;
 
 /**
  * Exercises Save Output from the Generate tab, including cancellation, retry after
@@ -71,7 +70,8 @@ class GenerateTextExportTest {
                 reportedError.complete(message);
             }
         };
-        ExportTextInteractor export = new ExportTextInteractor(writer, new ExportTextPresenter(model));
+        ExportTextInteractor export = new ExportTextInteractor(writer,
+                new ExportTextPresenter(model));
         view.setExportTextController(new ExportTextController(export));
         view.setGenerateTextController(new GenerateTextController(request -> { }));
         return view;
@@ -99,7 +99,8 @@ class GenerateTextExportTest {
     void cancellingLeavesOutputAvailableAndSkipsTheWriter() throws Exception {
         AtomicInteger attempts = new AtomicInteger();
         SwingUtilities.invokeAndWait(() -> {
-            GenerateTextView view = completedView(null, (choice, text) -> attempts.incrementAndGet());
+            GenerateTextView view = completedView(null,
+                    (choice, text) -> attempts.incrementAndGet());
             JButton save = requireControl(view, JButton.class, "Save Output");
             save.doClick(0);
             assertTrue(save.isEnabled());
@@ -114,13 +115,14 @@ class GenerateTextExportTest {
         Path target = directory.resolve("continuation.txt");
         AtomicInteger attempts = new AtomicInteger();
         CompletableFuture<Void> release = new CompletableFuture<>();
-        GenerateTextView view = onEdt(() -> completedView(ExportDestination.newFile(target), (choice, text) -> {
-            if (attempts.incrementAndGet() == 1) {
-                release.join();
-                throw new IOException("Disk full");
-            }
-            new LocalGeneratedTextWriter().write(choice, text);
-        }));
+        GenerateTextView view = onEdt(() -> completedView(ExportDestination.newFile(target),
+                (choice, text) -> {
+                    if (attempts.incrementAndGet() == 1) {
+                        release.join();
+                        throw new IOException("Disk full");
+                    }
+                    new LocalGeneratedTextWriter().write(choice, text);
+                }));
 
         try {
             SwingUtilities.invokeAndWait(() -> {
@@ -179,13 +181,14 @@ class GenerateTextExportTest {
         Path target = directory.resolve("continuation.txt");
         CompletableFuture<Void> release = new CompletableFuture<>();
         AtomicInteger attempts = new AtomicInteger();
-        GenerateTextView view = onEdt(() -> completedView(ExportDestination.newFile(target), (choice, text) -> {
-            release.join();
-            if (attempts.incrementAndGet() == 1 && conflict) {
-                throw new FileAlreadyExistsException(target.toString());
-            }
-            new LocalGeneratedTextWriter().write(choice, text);
-        }));
+        GenerateTextView view = onEdt(() -> completedView(ExportDestination.newFile(target),
+                (choice, text) -> {
+                    release.join();
+                    if (attempts.incrementAndGet() == 1 && conflict) {
+                        throw new FileAlreadyExistsException(target.toString());
+                    }
+                    new LocalGeneratedTextWriter().write(choice, text);
+                }));
         JFrame frame = onEdt(() -> {
             JFrame window = new JFrame();
             window.setContentPane(view);
@@ -196,7 +199,7 @@ class GenerateTextExportTest {
         });
         try {
             CompletableFuture<Void> firstSave = onEdt(() -> {
-                CompletableFuture<Void> ready = clickSave(view);
+                final CompletableFuture<Void> ready = clickSave(view);
                 frame.dispatchEvent(new WindowEvent(frame, WindowEvent.WINDOW_CLOSING));
                 frame.dispatchEvent(new WindowEvent(frame, WindowEvent.WINDOW_CLOSING));
                 assertTrue(frame.isShowing());

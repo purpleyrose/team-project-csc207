@@ -14,6 +14,7 @@ public interface ModelFactory {
      * @exception IllegalArgumentException if the architecture is not supported
      * @return the created model
      */
-    Model create(ModelConfig config, Tokenizer tokenizer, long seed) throws IllegalArgumentException;
+    Model create(ModelConfig config, Tokenizer tokenizer, long seed)
+            throws IllegalArgumentException;
 }
 

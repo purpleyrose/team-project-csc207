@@ -1,16 +1,17 @@
 package trainer;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import entities.Corpus;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import use_case.train_model.TrainModelInputData;
 import use_case.train_model.TrainingListener;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /** Unit tests for {@link FakeModelTrainer}. */
 class FakeModelTrainerTest {
@@ -117,7 +118,8 @@ class FakeModelTrainerTest {
         RecordingListener withEmpty = new RecordingListener();
 
         float nullResult = new FakeModelTrainer(0).train(null, inputWithSteps(4), withNull);
-        float emptyResult = new FakeModelTrainer(0).train(emptyCorpus(), inputWithSteps(4), withEmpty);
+        float emptyResult = new FakeModelTrainer(0).train(emptyCorpus(), inputWithSteps(4),
+                withEmpty);
 
         assertEquals(withEmpty.losses, withNull.losses);
         assertEquals(emptyResult, nullResult, EPS);
@@ -128,7 +130,8 @@ class FakeModelTrainerTest {
         long delay = 20;
         int total = 2; // 3 steps, so at least 3 sleeps
         long start = System.nanoTime();
-        new FakeModelTrainer(delay).train(emptyCorpus(), inputWithSteps(total), new RecordingListener());
+        new FakeModelTrainer(delay).train(emptyCorpus(), inputWithSteps(total),
+                new RecordingListener());
         long elapsedMillis = (System.nanoTime() - start) / 1_000_000;
 
         assertTrue(elapsedMillis >= delay * (total + 1),
@@ -140,7 +143,8 @@ class FakeModelTrainerTest {
         RecordingListener listener = new RecordingListener();
         Thread.currentThread().interrupt(); // the first sleep will throw immediately
 
-        float result = new FakeModelTrainer(1000).train(emptyCorpus(), inputWithSteps(50), listener);
+        float result = new FakeModelTrainer(1000).train(emptyCorpus(), inputWithSteps(50),
+                listener);
 
         assertEquals(List.of(0), listener.steps, "should stop after the first step");
         assertTrue(Thread.currentThread().isInterrupted(), "interrupt flag should be restored");

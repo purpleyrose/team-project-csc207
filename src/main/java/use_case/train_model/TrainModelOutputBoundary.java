@@ -2,8 +2,8 @@ package use_case.train_model;
 
 /**
  * Output boundary for the train model use case.
- * <p>
- * Defines the methods used by the interactor to communicate training progress,
+ *
+ * <p>Defines the methods used by the interactor to communicate training progress,
  * successful completion, or failure to the presenter layer.
  */
 public interface TrainModelOutputBoundary {

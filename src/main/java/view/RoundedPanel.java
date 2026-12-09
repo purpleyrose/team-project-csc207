@@ -1,11 +1,11 @@
 package view;
 
-import javax.swing.JPanel;
 import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.LayoutManager;
 import java.awt.RenderingHints;
+import javax.swing.JPanel;
 
 /**
  * A panel with a rounded, optionally outlined background, used for cards,

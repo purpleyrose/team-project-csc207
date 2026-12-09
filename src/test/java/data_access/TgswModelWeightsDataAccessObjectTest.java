@@ -1,7 +1,17 @@
 package data_access;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
+import entities.Model;
+import entities.ModelConfig;
+import entities.Tokenizer;
 import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
 import java.io.EOFException;
@@ -21,13 +31,8 @@ import java.util.OptionalInt;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.zip.CRC32;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-
-import entities.Model;
-import entities.ModelConfig;
-import entities.Tokenizer;
 import torch.NaiveTensorFactory;
 import torch.Tensor;
 import torch.TensorFactory;
@@ -66,9 +71,9 @@ class TgswModelWeightsDataAccessObjectTest {
         byte[] bytes = saveAndRead(sampleModel());
 
         byte[] expected = {
-                0x54, 0x47, 0x53, 0x57,   // "TGSW"
-                0x00, 0x00, 0x00, 0x01,   // version 1
-                0x00, 0x00, 0x00, 0x00    // flags 0
+            0x54, 0x47, 0x53, 0x57,   // "TGSW"
+            0x00, 0x00, 0x00, 0x01,   // version 1
+            0x00, 0x00, 0x00, 0x00    // flags 0
         };
         assertArrayEquals(expected, Arrays.copyOf(bytes, HEADER_LENGTH));
     }
@@ -80,7 +85,8 @@ class TgswModelWeightsDataAccessObjectTest {
         CRC32 crc = new CRC32();
         int footerStart = bytes.length - FOOTER_LENGTH;
         crc.update(bytes, 0, footerStart);
-        int footer = new DataInputStream(new ByteArrayInputStream(bytes, footerStart, FOOTER_LENGTH)).readInt();
+        int footer = new DataInputStream(
+                new ByteArrayInputStream(bytes, footerStart, FOOTER_LENGTH)).readInt();
         assertEquals((int) crc.getValue(), footer);
     }
 
@@ -140,20 +146,22 @@ class TgswModelWeightsDataAccessObjectTest {
         StubModel model = new StubModel(sampleConfig(), charTokenizer(), params);
 
         Decoded decoded = Decoded.parse(saveAndRead(model));
-        assertEquals(List.of("z.last", "a.first", "m.middle"), new ArrayList<>(decoded.tensors.keySet()));
+        assertEquals(List.of("z.last", "a.first", "m.middle"),
+                new ArrayList<>(decoded.tensors.keySet()));
     }
 
     @Test
     void specialFloatValuesArePreservedExactly() throws IOException {
         float[] values = {Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, -0.0f,
-                Float.MIN_VALUE, Float.MAX_VALUE};
+            Float.MIN_VALUE, Float.MAX_VALUE};
         LinkedHashMap<String, Tensor> params = new LinkedHashMap<>();
-        params.put("w", TENSORS.create(values, new int[]{2, 3}));
+        params.put("w", TENSORS.create(values, new int[] {2, 3}));
         StubModel model = new StubModel(sampleConfig(), charTokenizer(), params);
 
         DecodedTensor t = Decoded.parse(saveAndRead(model)).tensors.get("w");
         for (int i = 0; i < values.length; i++) {
-            assertEquals(Float.floatToRawIntBits(values[i]), Float.floatToRawIntBits(t.data[i]), "index " + i);
+            assertEquals(Float.floatToRawIntBits(values[i]), Float.floatToRawIntBits(t.data[i]),
+                    "index " + i);
         }
     }
 
@@ -163,13 +171,13 @@ class TgswModelWeightsDataAccessObjectTest {
         for (int i = 0; i < data.length; i++) {
             data[i] = i;
         }
-        Tensor tensor = TENSORS.create(data, new int[]{2, 3, 4});
+        Tensor tensor = TENSORS.create(data, new int[] {2, 3, 4});
         LinkedHashMap<String, Tensor> params = new LinkedHashMap<>();
         params.put("cube", tensor);
         StubModel model = new StubModel(sampleConfig(), charTokenizer(), params);
 
         DecodedTensor t = Decoded.parse(saveAndRead(model)).tensors.get("cube");
-        assertArrayEquals(new int[]{2, 3, 4}, t.shape);
+        assertArrayEquals(new int[] {2, 3, 4}, t.shape);
         // Element [1][2][3] is at row-major offset 1*12 + 2*4 + 3 = 23.
         assertEquals(tensor.get(1, 2, 3), t.data[23]);
         assertArrayEquals(data, t.data);
@@ -204,7 +212,8 @@ class TgswModelWeightsDataAccessObjectTest {
     void rejectsNullArchitecture() throws IOException {
         StubModel model = new StubModel(sampleConfig().withArchitecture(null), charTokenizer(),
                 sampleParameters());
-        assertThrows(NullPointerException.class, () -> dao.save(dir.resolve("m.tgsw").toString(), model));
+        assertThrows(NullPointerException.class,
+                () -> dao.save(dir.resolve("m.tgsw").toString(), model));
         assertEquals(List.of(), listDir());
     }
 
@@ -212,12 +221,14 @@ class TgswModelWeightsDataAccessObjectTest {
     void rejectsArchitectureWithUnpairedSurrogate() {
         StubModel model = new StubModel(sampleConfig().withArchitecture("\uD800"), charTokenizer(),
                 sampleParameters());
-        assertRejected(model, "Config value 'architecture' is not valid Unicode (unpaired surrogate at index 0)");
+        assertRejected(model,
+                "Config value 'architecture' is not valid Unicode (unpaired surrogate at index 0)");
     }
 
     @Test
     void someOptionalKeysCanBePresentWithoutOthers() throws IOException {
-        StubConfig config = sampleConfig().withoutOptionalKeys().withTrainSteps(42).withCorpusName("");
+        StubConfig config =
+                sampleConfig().withoutOptionalKeys().withTrainSteps(42).withCorpusName("");
         StubModel model = new StubModel(config, charTokenizer(), sampleParameters());
 
         Decoded decoded = Decoded.parse(saveAndRead(model));
@@ -236,7 +247,8 @@ class TgswModelWeightsDataAccessObjectTest {
         // Multi-byte characters: 2 bytes (é, ſ), 3 bytes (€), 4 bytes (emoji), and empty.
         List<String> tokens = List.of("é", "ſ", "€", "😀", "", "a");
         StubTokenizer tokenizer = new StubTokenizer("char", tokens, List.of());
-        StubModel model = new StubModel(configWithVocab(tokens.size()), tokenizer, sampleParameters());
+        StubModel model =
+                new StubModel(configWithVocab(tokens.size()), tokenizer, sampleParameters());
 
         byte[] bytes = saveAndRead(model);
         Decoded decoded = Decoded.parse(bytes);
@@ -244,22 +256,24 @@ class TgswModelWeightsDataAccessObjectTest {
 
         // Check the raw bytes for "€" directly: length 3, then E2 82 AC.
         byte[] euro = {0x00, 0x00, 0x00, 0x03, (byte) 0xE2, (byte) 0x82, (byte) 0xAC};
-        assertTrue(indexOf(bytes, euro) >= 0, "expected '€' encoded as 3 UTF-8 bytes with a length prefix");
+        assertTrue(indexOf(bytes, euro) >= 0,
+                "expected '€' encoded as 3 UTF-8 bytes with a length prefix");
     }
 
     @Test
     void bpeTokenizerWritesMergesInOrder() throws IOException {
         List<String> tokens = List.of("a", "b", "c", "ab", "abc");
-        List<int[]> merges = List.of(new int[]{0, 1}, new int[]{3, 2});
+        List<int[]> merges = List.of(new int[] {0, 1}, new int[] {3, 2});
         StubTokenizer tokenizer = new StubTokenizer("bpe", tokens, merges);
-        StubModel model = new StubModel(configWithVocab(tokens.size()), tokenizer, sampleParameters());
+        StubModel model =
+                new StubModel(configWithVocab(tokens.size()), tokenizer, sampleParameters());
 
         Decoded decoded = Decoded.parse(saveAndRead(model));
         assertEquals("bpe", decoded.tokenizerType);
         assertEquals(tokens, decoded.tokens);
         assertEquals(2, decoded.merges.size());
-        assertArrayEquals(new int[]{0, 1}, decoded.merges.get(0));
-        assertArrayEquals(new int[]{3, 2}, decoded.merges.get(1));
+        assertArrayEquals(new int[] {0, 1}, decoded.merges.get(0));
+        assertArrayEquals(new int[] {3, 2}, decoded.merges.get(1));
     }
 
     @Test
@@ -305,7 +319,7 @@ class TgswModelWeightsDataAccessObjectTest {
 
         // A broken tensor whose data does not match its shape fails partway through writing.
         LinkedHashMap<String, Tensor> params = sampleParameters();
-        params.put("broken", fakeTensor(new int[]{2, 2}, new float[]{1f, 2f, 3f}));
+        params.put("broken", fakeTensor(new int[] {2, 2}, new float[] {1f, 2f, 3f}));
         StubModel model = new StubModel(sampleConfig(), charTokenizer(), params);
 
         assertThrows(IllegalArgumentException.class, () -> dao.save(target.toString(), model));
@@ -332,22 +346,24 @@ class TgswModelWeightsDataAccessObjectTest {
 
     @Test
     void rejectsNullToken() {
-        StubTokenizer tokenizer = new StubTokenizer("char", Arrays.asList("a", null, "c", "d"), List.of());
-        assertRejected(new StubModel(sampleConfig(), tokenizer, sampleParameters()), "Token 1 is null");
+        StubTokenizer tokenizer =
+                new StubTokenizer("char", Arrays.asList("a", null, "c", "d"), List.of());
+        assertRejected(new StubModel(sampleConfig(), tokenizer, sampleParameters()),
+                "Token 1 is null");
     }
 
     @Test
     void rejectsCharTokenizerWithMerges() {
         StubTokenizer tokenizer = new StubTokenizer("char", List.of("a", "b", "c", "d"),
-                List.<int[]>of(new int[]{0, 1}));
+                List.<int[]>of(new int[] {0, 1}));
         assertRejected(new StubModel(sampleConfig(), tokenizer, sampleParameters()),
                 "A char tokenizer must not have merges");
     }
 
     @Test
-    void rejectsMergeThatIsNotAPair() {
+    void rejectsMergeThatIsNotPair() {
         StubTokenizer tokenizer = new StubTokenizer("bpe", List.of("a", "b", "c", "d"),
-                List.<int[]>of(new int[]{0, 1, 2}));
+                List.<int[]>of(new int[] {0, 1, 2}));
         assertRejected(new StubModel(sampleConfig(), tokenizer, sampleParameters()),
                 "Merge 0 is not a pair of token IDs");
     }
@@ -355,7 +371,7 @@ class TgswModelWeightsDataAccessObjectTest {
     @Test
     void rejectsMergeWithOutOfRangeTokenId() {
         StubTokenizer tokenizer = new StubTokenizer("bpe", List.of("a", "b", "c", "d"),
-                List.<int[]>of(new int[]{0, 4}));
+                List.<int[]>of(new int[] {0, 4}));
         assertRejected(new StubModel(sampleConfig(), tokenizer, sampleParameters()),
                 "Merge 0 refers to token ID 4, outside [0, 4)");
     }
@@ -370,20 +386,22 @@ class TgswModelWeightsDataAccessObjectTest {
     void rejectsEmptyTensorName() {
         LinkedHashMap<String, Tensor> params = new LinkedHashMap<>();
         params.put("", vector(1f));
-        assertRejected(new StubModel(sampleConfig(), charTokenizer(), params), "Tensor name must be non-empty");
+        assertRejected(new StubModel(sampleConfig(), charTokenizer(), params),
+                "Tensor name must be non-empty");
     }
 
     @Test
     void rejectsRankZeroTensor() {
         LinkedHashMap<String, Tensor> params = new LinkedHashMap<>();
-        params.put("scalar", fakeTensor(new int[0], new float[]{1f}));
-        assertRejected(new StubModel(sampleConfig(), charTokenizer(), params), "Tensor 'scalar' has rank 0");
+        params.put("scalar", fakeTensor(new int[0], new float[] {1f}));
+        assertRejected(new StubModel(sampleConfig(), charTokenizer(), params),
+                "Tensor 'scalar' has rank 0");
     }
 
     @Test
     void rejectsTensorWithZeroDimension() {
         LinkedHashMap<String, Tensor> params = new LinkedHashMap<>();
-        params.put("embed.token", fakeTensor(new int[]{0, 64}, new float[0]));
+        params.put("embed.token", fakeTensor(new int[] {0, 64}, new float[0]));
         assertRejected(new StubModel(sampleConfig(), charTokenizer(), params),
                 "Tensor 'embed.token' has invalid shape [0, 64]");
     }
@@ -399,7 +417,7 @@ class TgswModelWeightsDataAccessObjectTest {
     @Test
     void rejectsMergeWithNegativeTokenId() {
         StubTokenizer tokenizer = new StubTokenizer("bpe", List.of("a", "b", "c", "d"),
-                List.<int[]>of(new int[]{-1, 0}));
+                List.<int[]>of(new int[] {-1, 0}));
         assertRejected(new StubModel(sampleConfig(), tokenizer, sampleParameters()),
                 "Merge 0 refers to token ID -1, outside [0, 4)");
     }
@@ -408,20 +426,22 @@ class TgswModelWeightsDataAccessObjectTest {
     void rejectsNullTensorName() {
         LinkedHashMap<String, Tensor> params = new LinkedHashMap<>();
         params.put(null, vector(1f));
-        assertRejected(new StubModel(sampleConfig(), charTokenizer(), params), "Tensor name must be non-empty");
+        assertRejected(new StubModel(sampleConfig(), charTokenizer(), params),
+                "Tensor name must be non-empty");
     }
 
     @Test
     void rejectsNullTensor() {
         LinkedHashMap<String, Tensor> params = new LinkedHashMap<>();
         params.put("w", null);
-        assertRejected(new StubModel(sampleConfig(), charTokenizer(), params), "Tensor 'w' is null");
+        assertRejected(new StubModel(sampleConfig(), charTokenizer(), params),
+                "Tensor 'w' is null");
     }
 
     @Test
     void rejectsTensorWhoseDataDoesNotMatchItsShape() {
         LinkedHashMap<String, Tensor> params = new LinkedHashMap<>();
-        params.put("broken", fakeTensor(new int[]{2, 2}, new float[]{1f, 2f, 3f}));
+        params.put("broken", fakeTensor(new int[] {2, 2}, new float[] {1f, 2f, 3f}));
         assertRejected(new StubModel(sampleConfig(), charTokenizer(), params),
                 "Tensor 'broken' has 3 elements but its shape needs 4");
     }
@@ -432,7 +452,8 @@ class TgswModelWeightsDataAccessObjectTest {
     void rejectsTokenWithLoneHighSurrogate() {
         // A tokenizer splitting an emoji with charAt produces these halves.
         String emoji = "😀";
-        List<String> tokens = List.of(String.valueOf(emoji.charAt(0)), String.valueOf(emoji.charAt(1)), "a");
+        List<String> tokens =
+                List.of(String.valueOf(emoji.charAt(0)), String.valueOf(emoji.charAt(1)), "a");
         StubTokenizer tokenizer = new StubTokenizer("char", tokens, List.of());
         assertRejected(new StubModel(configWithVocab(3), tokenizer, sampleParameters()),
                 "Token 0 is not valid Unicode (unpaired surrogate at index 0)");
@@ -440,7 +461,7 @@ class TgswModelWeightsDataAccessObjectTest {
 
     @Test
     void rejectsTokenWithLoneLowSurrogate() {
-        List<String> tokens = List.of("a", "x\uDE00", "c", "d");
+        List<String> tokens = List.of("a", "x" + (char) 0xDE00, "c", "d");
         StubTokenizer tokenizer = new StubTokenizer("char", tokens, List.of());
         assertRejected(new StubModel(sampleConfig(), tokenizer, sampleParameters()),
                 "Token 1 is not valid Unicode (unpaired surrogate at index 1)");
@@ -448,7 +469,7 @@ class TgswModelWeightsDataAccessObjectTest {
 
     @Test
     void rejectsHighSurrogateAtEndOfToken() {
-        List<String> tokens = List.of("a", "b", "c", "d\uD83D");
+        List<String> tokens = List.of("a", "b", "c", "d" + (char) 0xD83D);
         StubTokenizer tokenizer = new StubTokenizer("char", tokens, List.of());
         assertRejected(new StubModel(sampleConfig(), tokenizer, sampleParameters()),
                 "Token 3 is not valid Unicode (unpaired surrogate at index 1)");
@@ -456,7 +477,7 @@ class TgswModelWeightsDataAccessObjectTest {
 
     @Test
     void rejectsHighSurrogateFollowedByOrdinaryCharacter() {
-        List<String> tokens = List.of("a", "b", "\uD83Dx", "d");
+        List<String> tokens = List.of("a", "b", (char) 0xD83D + "x", "d");
         StubTokenizer tokenizer = new StubTokenizer("char", tokens, List.of());
         assertRejected(new StubModel(sampleConfig(), tokenizer, sampleParameters()),
                 "Token 2 is not valid Unicode (unpaired surrogate at index 0)");
@@ -472,7 +493,8 @@ class TgswModelWeightsDataAccessObjectTest {
 
     @Test
     void rejectsCorpusNameWithUnpairedSurrogate() {
-        StubConfig config = sampleConfig().withoutOptionalKeys().withCorpusName("\uDC00");
+        StubConfig config = sampleConfig().withoutOptionalKeys()
+                .withCorpusName(String.valueOf((char) 0xDC00));
         assertRejected(new StubModel(config, charTokenizer(), sampleParameters()),
                 "Config value 'corpus_name' is not valid Unicode (unpaired surrogate at index 0)");
     }
@@ -494,10 +516,11 @@ class TgswModelWeightsDataAccessObjectTest {
     }
 
     @Test
-    void acceptsZeroForSizesASimpleModelDoesNotUse() throws IOException {
+    void acceptsZeroForSizesSimpleModelDoesNotUse() throws IOException {
         // For example, a bigram model has no layers, heads, or feed-forward block.
         StubConfig config = sampleConfig().withoutOptionalKeys().withBlockSizes(0, 0, 0);
-        Decoded decoded = Decoded.parse(saveAndRead(new StubModel(config, charTokenizer(), sampleParameters())));
+        Decoded decoded = Decoded.parse(
+                saveAndRead(new StubModel(config, charTokenizer(), sampleParameters())));
         assertConfig(decoded, "n_layers", I32, 0);
         assertConfig(decoded, "n_heads", I32, 0);
         assertConfig(decoded, "d_ff", I32, 0);
@@ -509,7 +532,8 @@ class TgswModelWeightsDataAccessObjectTest {
     void writesStringsLongerThan65535Bytes() throws IOException {
         String longName = "é".repeat(40_000);   // 80,000 UTF-8 bytes
         StubConfig config = sampleConfig().withoutOptionalKeys().withCorpusName(longName);
-        Decoded decoded = Decoded.parse(saveAndRead(new StubModel(config, charTokenizer(), sampleParameters())));
+        Decoded decoded = Decoded.parse(
+                saveAndRead(new StubModel(config, charTokenizer(), sampleParameters())));
         assertConfig(decoded, "corpus_name", STR, longName);
     }
 
@@ -518,7 +542,8 @@ class TgswModelWeightsDataAccessObjectTest {
     @Test
     void rejectsEmptyDirectoryAsTarget() throws IOException {
         Path target = Files.createDirectory(dir.resolve("models"));
-        IOException e = assertThrows(IOException.class, () -> dao.save(target.toString(), sampleModel()));
+        IOException e = assertThrows(IOException.class,
+                () -> dao.save(target.toString(), sampleModel()));
         assertTrue(e.getMessage().endsWith("is a directory"), e.getMessage());
         assertTrue(Files.isDirectory(target), "directory must not be replaced");
         assertEquals(List.of("models"), listDir());
@@ -528,13 +553,14 @@ class TgswModelWeightsDataAccessObjectTest {
     void rejectsNonEmptyDirectoryAsTarget() throws IOException {
         Path target = Files.createDirectory(dir.resolve("models"));
         Files.createFile(target.resolve("keep.txt"));
-        IOException e = assertThrows(IOException.class, () -> dao.save(target.toString(), sampleModel()));
+        IOException e = assertThrows(IOException.class,
+                () -> dao.save(target.toString(), sampleModel()));
         assertTrue(e.getMessage().endsWith("is a directory"), e.getMessage());
         assertTrue(Files.exists(target.resolve("keep.txt")));
     }
 
     @Test
-    void missingParentDirectoryIsAnIOException() {
+    void missingParentDirectoryIsAnIoException() {
         Path target = dir.resolve("no-such-folder").resolve("model.tgsw");
         assertThrows(IOException.class, () -> dao.save(target.toString(), sampleModel()));
     }
@@ -546,7 +572,7 @@ class TgswModelWeightsDataAccessObjectTest {
         CountingTokenizer tokenizer = new CountingTokenizer();
         CountingModel model = new CountingModel(sampleConfig(), tokenizer, sampleParameters());
 
-        Decoded decoded = Decoded.parse(saveAndRead(model));
+        final Decoded decoded = Decoded.parse(saveAndRead(model));
 
         assertEquals(1, model.configCalls);
         assertEquals(1, model.tokenizerCalls);
@@ -562,12 +588,14 @@ class TgswModelWeightsDataAccessObjectTest {
     @Test
     void rejectsNullConfig() {
         StubModel model = new StubModel(null, charTokenizer(), sampleParameters());
-        assertThrows(NullPointerException.class, () -> dao.save(dir.resolve("m.tgsw").toString(), model));
+        assertThrows(NullPointerException.class,
+                () -> dao.save(dir.resolve("m.tgsw").toString(), model));
     }
 
     @Test
     void rejectsNullModel() {
-        assertThrows(NullPointerException.class, () -> dao.save(dir.resolve("m.tgsw").toString(), null));
+        assertThrows(NullPointerException.class,
+                () -> dao.save(dir.resolve("m.tgsw").toString(), null));
     }
 
     // ------------------------------------------------------------------
@@ -642,15 +670,16 @@ class TgswModelWeightsDataAccessObjectTest {
     private static LinkedHashMap<String, Tensor> sampleParameters() {
         LinkedHashMap<String, Tensor> params = new LinkedHashMap<>();
         params.put("embed.token", TENSORS.create(
-                new float[]{0.1f, -0.2f, 0.3f, -0.4f, 0.5f, -0.6f, 0.7f, -0.8f}, new int[]{4, 2}));
+                new float[] {0.1f, -0.2f, 0.3f, -0.4f, 0.5f, -0.6f, 0.7f, -0.8f},
+                new int[] {4, 2}));
         params.put("lm_head.weight", TENSORS.create(
-                new float[]{1f, 2f, 3f, 4f, 5f, 6f, 7f, 8f}, new int[]{2, 4}));
-        params.put("ln_final.gamma", TENSORS.create(new float[]{1f, 1f}, new int[]{2}));
+                new float[] {1f, 2f, 3f, 4f, 5f, 6f, 7f, 8f}, new int[] {2, 4}));
+        params.put("ln_final.gamma", TENSORS.create(new float[] {1f, 1f}, new int[] {2}));
         return params;
     }
 
     private static Tensor vector(float... values) {
-        return TENSORS.create(values, new int[]{values.length});
+        return TENSORS.create(values, new int[] {values.length});
     }
 
     /**
@@ -658,7 +687,8 @@ class TgswModelWeightsDataAccessObjectTest {
      * shapes and inconsistencies a real tensor would refuse to construct.
      */
     private static Tensor fakeTensor(int[] shape, float[] data) {
-        return (Tensor) Proxy.newProxyInstance(Tensor.class.getClassLoader(), new Class<?>[]{Tensor.class},
+        return (Tensor) Proxy.newProxyInstance(Tensor.class.getClassLoader(),
+                new Class<?>[] {Tensor.class},
                 (proxy, method, args) -> {
                     switch (method.getName()) {
                         case "shape":
@@ -680,7 +710,8 @@ class TgswModelWeightsDataAccessObjectTest {
         private final Tokenizer tokenizer;
         private final LinkedHashMap<String, Tensor> parameters;
 
-        StubModel(ModelConfig config, Tokenizer tokenizer, LinkedHashMap<String, Tensor> parameters) {
+        StubModel(ModelConfig config, Tokenizer tokenizer,
+                LinkedHashMap<String, Tensor> parameters) {
             this.config = config;
             this.tokenizer = tokenizer;
             this.parameters = parameters;
@@ -710,41 +741,81 @@ class TgswModelWeightsDataAccessObjectTest {
     private static final class StubConfig implements ModelConfig {
         private final int vocabSize;
         private int contextLength;
-        private final int dModel;
-        private int nLayers;
-        private int nHeads;
-        private int dFf;
+        private final int modelDim;
+        private int numLayers;
+        private int numHeads;
+        private int feedForwardDim;
         private OptionalDouble learningRate;
         private OptionalInt trainSteps;
         private OptionalDouble finalLoss;
         private Optional<String> corpusName;
         private String architecture = "transformer";
 
-        StubConfig(int vocabSize, int contextLength, int dModel, int nLayers, int nHeads, int dFf,
-                   OptionalDouble learningRate, OptionalInt trainSteps, OptionalDouble finalLoss,
+        StubConfig(int vocabSize, int contextLength, int modelDim, int numLayers, int numHeads,
+                   int feedForwardDim, OptionalDouble learningRate, OptionalInt trainSteps,
+                   OptionalDouble finalLoss,
                    Optional<String> corpusName) {
             this.vocabSize = vocabSize;
             this.contextLength = contextLength;
-            this.dModel = dModel;
-            this.nLayers = nLayers;
-            this.nHeads = nHeads;
-            this.dFf = dFf;
+            this.modelDim = modelDim;
+            this.numLayers = numLayers;
+            this.numHeads = numHeads;
+            this.feedForwardDim = feedForwardDim;
             this.learningRate = learningRate;
             this.trainSteps = trainSteps;
             this.finalLoss = finalLoss;
             this.corpusName = corpusName;
         }
 
-        @Override public int getVocabSize() { return vocabSize; }
-        @Override public int getContextLength() { return contextLength; }
-        @Override public int getDModel() { return dModel; }
-        @Override public int getNLayers() { return nLayers; }
-        @Override public int getNHeads() { return nHeads; }
-        @Override public int getDFf() { return dFf; }
-        @Override public OptionalDouble getLearningRate() { return learningRate; }
-        @Override public OptionalInt getTrainSteps() { return trainSteps; }
-        @Override public OptionalDouble getFinalLoss() { return finalLoss; }
-        @Override public Optional<String> getCorpusName() { return corpusName; }
+        @Override
+        public int getVocabSize() {
+            return vocabSize;
+        }
+
+        @Override
+        public int getContextLength() {
+            return contextLength;
+        }
+
+        @Override
+        public int getModelDim() {
+            return modelDim;
+        }
+
+        @Override
+        public int getNumLayers() {
+            return numLayers;
+        }
+
+        @Override
+        public int getNumHeads() {
+            return numHeads;
+        }
+
+        @Override
+        public int getFeedForwardDim() {
+            return feedForwardDim;
+        }
+
+        @Override
+        public OptionalDouble getLearningRate() {
+            return learningRate;
+        }
+
+        @Override
+        public OptionalInt getTrainSteps() {
+            return trainSteps;
+        }
+
+        @Override
+        public OptionalDouble getFinalLoss() {
+            return finalLoss;
+        }
+
+        @Override
+        public Optional<String> getCorpusName() {
+            return corpusName;
+        }
 
         // The with... methods change this config and return it, so a test can
         // start from sampleConfig() and set only the values it is about.
@@ -760,10 +831,10 @@ class TgswModelWeightsDataAccessObjectTest {
         }
 
         /** Sets the sizes a simple model (such as a bigram model) does not use. */
-        StubConfig withBlockSizes(int nLayers, int nHeads, int dFf) {
-            this.nLayers = nLayers;
-            this.nHeads = nHeads;
-            this.dFf = dFf;
+        StubConfig withBlockSizes(int numLayers, int numHeads, int feedForwardDim) {
+            this.numLayers = numLayers;
+            this.numHeads = numHeads;
+            this.feedForwardDim = feedForwardDim;
             return this;
         }
 
@@ -786,7 +857,9 @@ class TgswModelWeightsDataAccessObjectTest {
         }
 
         @Override
-        public String getArchitecture() { return architecture; }
+        public String getArchitecture() {
+            return architecture;
+        }
     }
 
     private static final class StubTokenizer implements Tokenizer {
@@ -800,9 +873,20 @@ class TgswModelWeightsDataAccessObjectTest {
             this.merges = merges;
         }
 
-        @Override public String type() { return type; }
-        @Override public List<String> tokens() { return tokens; }
-        @Override public List<int[]> merges() { return merges; }
+        @Override
+        public String type() {
+            return type;
+        }
+
+        @Override
+        public List<String> tokens() {
+            return tokens;
+        }
+
+        @Override
+        public List<int[]> merges() {
+            return merges;
+        }
     }
 
     /** Counts calls, and returns different data after the first call to each method. */
@@ -811,16 +895,20 @@ class TgswModelWeightsDataAccessObjectTest {
         int tokensCalls;
         int mergesCalls;
 
-        @Override public String type() {
+        @Override
+        public String type() {
             return typeCalls++ == 0 ? "char" : "word";
         }
 
-        @Override public List<String> tokens() {
-            return tokensCalls++ == 0 ? List.of("a", "b", "c", "d") : List.of("a", "b", "c", "d", "e");
+        @Override
+        public List<String> tokens() {
+            return tokensCalls++ == 0
+                    ? List.of("a", "b", "c", "d") : List.of("a", "b", "c", "d", "e");
         }
 
-        @Override public List<int[]> merges() {
-            return mergesCalls++ == 0 ? List.of() : List.<int[]>of(new int[]{0, 1});
+        @Override
+        public List<int[]> merges() {
+            return mergesCalls++ == 0 ? List.of() : List.<int[]>of(new int[] {0, 1});
         }
     }
 
@@ -832,26 +920,31 @@ class TgswModelWeightsDataAccessObjectTest {
         int tokenizerCalls;
         int parametersCalls;
 
-        CountingModel(ModelConfig config, Tokenizer tokenizer, LinkedHashMap<String, Tensor> parameters) {
+        CountingModel(ModelConfig config, Tokenizer tokenizer,
+                LinkedHashMap<String, Tensor> parameters) {
             this.config = config;
             this.tokenizer = tokenizer;
             this.parameters = parameters;
         }
 
-        @Override public LinkedHashMap<String, Tensor> parameters() {
+        @Override
+        public LinkedHashMap<String, Tensor> parameters() {
             parametersCalls++;
             return parameters;
         }
 
-        @Override public ModelConfig config() {
+        @Override
+        public ModelConfig config() {
             configCalls++;
             return config;
         }
 
-        @Override public Tokenizer tokenizer() {
+        @Override
+        public Tokenizer tokenizer() {
             tokenizerCalls++;
             return tokenizer;
         }
+
         @Override
         public void loadParameters(Map<String, Tensor> weights) {
             throw new UnsupportedOperationException("not needed in these tests");
@@ -880,7 +973,6 @@ class TgswModelWeightsDataAccessObjectTest {
         }
     }
 
-
     private static final class Decoded {
         final Map<String, ConfigValue> config = new LinkedHashMap<>();
         String tokenizerType;
@@ -894,7 +986,6 @@ class TgswModelWeightsDataAccessObjectTest {
          */
         static Decoded parse(byte[] bytes) throws IOException {
             DataInputStream in = new DataInputStream(new ByteArrayInputStream(bytes));
-            Decoded d = new Decoded();
 
             byte[] expectedMagic = "TGSW".getBytes(StandardCharsets.US_ASCII);
             byte[] magic = new byte[expectedMagic.length];
@@ -903,18 +994,27 @@ class TgswModelWeightsDataAccessObjectTest {
             assertEquals(1, in.readInt(), "version");
             assertEquals(0, in.readInt(), "flags");
 
+            Decoded d = new Decoded();
             int entryCount = in.readInt();
             for (int i = 0; i < entryCount; i++) {
                 String key = readString(in);
                 int tag = in.readUnsignedByte();
                 Object value;
                 switch (tag) {
-                    case I32: value = in.readInt(); break;
-                    case F32: value = in.readFloat(); break;
-                    case STR: value = readString(in); break;
-                    default: throw new AssertionError("unknown config tag " + tag + " for " + key);
+                    case I32:
+                        value = in.readInt();
+                        break;
+                    case F32:
+                        value = in.readFloat();
+                        break;
+                    case STR:
+                        value = readString(in);
+                        break;
+                    default:
+                        throw new AssertionError("unknown config tag " + tag + " for " + key);
                 }
-                assertNull(d.config.put(key, new ConfigValue(tag, value)), "duplicate config key " + key);
+                assertNull(d.config.put(key, new ConfigValue(tag, value)),
+                        "duplicate config key " + key);
             }
 
             d.tokenizerType = readString(in);
@@ -926,7 +1026,7 @@ class TgswModelWeightsDataAccessObjectTest {
                 int mergeCount = in.readInt();
                 d.merges = new ArrayList<>();
                 for (int i = 0; i < mergeCount; i++) {
-                    d.merges.add(new int[]{in.readInt(), in.readInt()});
+                    d.merges.add(new int[] {in.readInt(), in.readInt()});
                 }
             }
 
@@ -946,11 +1046,13 @@ class TgswModelWeightsDataAccessObjectTest {
                 for (int j = 0; j < size; j++) {
                     data[j] = in.readFloat();
                 }
-                assertNull(d.tensors.put(name, new DecodedTensor(shape, data)), "duplicate tensor " + name);
+                assertNull(d.tensors.put(name, new DecodedTensor(shape, data)),
+                        "duplicate tensor " + name);
             }
 
             int consumed = bytes.length - in.available();
-            assertEquals(bytes.length - FOOTER_LENGTH, consumed, "footer must be exactly the last bytes");
+            assertEquals(bytes.length - FOOTER_LENGTH, consumed,
+                    "footer must be exactly the last bytes");
             CRC32 crc = new CRC32();
             crc.update(bytes, 0, consumed);
             assertEquals((int) crc.getValue(), in.readInt(), "checksum");

@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.ArrayList;
 import java.util.List;
-
 import org.junit.jupiter.api.Test;
 
 /** Checks the save/load view model's state and listeners. */
@@ -22,7 +21,8 @@ class SaveLoadModelViewModelTest {
 
     @Test
     void notifiesEveryListenerAfterTheStateChanges() {
-        SaveLoadModelState saved = new SaveLoadModelState(SaveLoadModelStatus.SAVED, "Saved model to a.tgsw.");
+        SaveLoadModelState saved =
+                new SaveLoadModelState(SaveLoadModelStatus.SAVED, "Saved model to a.tgsw.");
         List<String> events = new ArrayList<>();
         viewModel.addListener(() -> events.add("first " + viewModel.getState().status()));
         viewModel.addListener(() -> events.add("second " + viewModel.getState().status()));

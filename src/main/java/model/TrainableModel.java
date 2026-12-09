@@ -1,10 +1,9 @@
 package model;
 
 import entities.Model;
-import torch.autograd.Variable;
-import torch.autograd.Parameter;
-
 import java.util.List;
+import torch.autograd.Parameter;
+import torch.autograd.Variable;
 
 /**
  * A {@link Model} that can be trained with autograd. Kept separate from

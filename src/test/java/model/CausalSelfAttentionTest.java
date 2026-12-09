@@ -1,22 +1,21 @@
 package model;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
 import org.junit.jupiter.api.Test;
 import torch.FastTensorFactory;
 import torch.Tensor;
 import torch.TensorFactory;
 import torch.autograd.Parameter;
 import torch.autograd.Variable;
-
-import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
-import java.util.Random;
-
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /** Tests for {@link CausalSelfAttention}. */
 class CausalSelfAttentionTest {
@@ -63,7 +62,7 @@ class CausalSelfAttentionTest {
      * @return the input
      */
     private static Variable input(float[] data) {
-        return Variable.constant(FACTORY.create(data, new int[]{data.length / D_MODEL, D_MODEL}));
+        return Variable.constant(FACTORY.create(data, new int[] {data.length / D_MODEL, D_MODEL}));
     }
 
     /**
@@ -83,7 +82,7 @@ class CausalSelfAttentionTest {
     void outputHasTheSameShapeAsTheInput() {
         Variable y = attention(1).forward(input(randomRows(5, 2)));
 
-        assertArrayEquals(new int[]{5, D_MODEL}, y.shape());
+        assertArrayEquals(new int[] {5, D_MODEL}, y.shape());
     }
 
     /**
@@ -91,7 +90,7 @@ class CausalSelfAttentionTest {
      * can see the future. This is the test that proves the mask works.
      */
     @Test
-    void changingALaterTokenDoesNotChangeEarlierOutputs() {
+    void changingLaterTokenDoesNotChangeEarlierOutputs() {
         CausalSelfAttention attention = attention(3);
         float[] data = randomRows(5, 4);
         Variable before = attention.forward(input(data));
@@ -127,12 +126,13 @@ class CausalSelfAttentionTest {
      */
     @Test
     void firstOutputHasNoGradientFromLaterTokens() {
-        Variable x = Variable.parameter(FACTORY.create(randomRows(4, 7), new int[]{4, D_MODEL}));
+        Variable x = Variable.parameter(FACTORY.create(randomRows(4, 7), new int[] {4, D_MODEL}));
 
         attention(8).forward(x).slice(0, 0, 1).sumAll().backward();
 
         float[] grad = x.grad().toArray();
-        assertArrayEquals(new float[3 * D_MODEL], Arrays.copyOfRange(grad, D_MODEL, 4 * D_MODEL), 0f);
+        assertArrayEquals(new float[3 * D_MODEL], Arrays.copyOfRange(grad, D_MODEL, 4 * D_MODEL),
+                0f);
         assertFalse(Arrays.equals(new float[D_MODEL], Arrays.copyOfRange(grad, 0, D_MODEL)),
                 "the first token should affect its own output");
     }
@@ -181,13 +181,13 @@ class CausalSelfAttentionTest {
                 List.copyOf(attention.namedParameters().keySet()));
     }
 
-    /** Every weight matrix is {@code [dModel, dModel]} and every bias is {@code [dModel]}. */
+    /** Every weight matrix is {@code [modelDim, modelDim]} and every bias is {@code [modelDim]}. */
     @Test
     void parameterShapes() {
         for (Map.Entry<String, Parameter> entry : attention(0).namedParameters().entrySet()) {
             int[] expected = entry.getKey().endsWith(".weight")
-                    ? new int[]{D_MODEL, D_MODEL}
-                    : new int[]{D_MODEL};
+                    ? new int[] {D_MODEL, D_MODEL}
+                    : new int[] {D_MODEL};
             assertArrayEquals(expected, entry.getValue().value().shape(), entry.getKey());
         }
     }
@@ -201,9 +201,9 @@ class CausalSelfAttentionTest {
                 attention(14).forward(x).data().toArray(), 0f);
     }
 
-    /** A head count that does not divide {@code dModel} is rejected. */
+    /** A head count that does not divide {@code modelDim} is rejected. */
     @Test
-    void rejectsHeadsThatDoNotDivideDModel() {
+    void rejectsHeadsThatDoNotDivideModelDim() {
         assertThrows(IllegalArgumentException.class,
                 () -> new CausalSelfAttention("attn", 8, 3, new Random(0)));
     }

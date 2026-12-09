@@ -1,13 +1,13 @@
 package data_access;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import entities.GutenbergBook;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import use_case.gutenberg_import.GutenbergTextCleaner;
-
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
@@ -15,8 +15,10 @@ import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import use_case.gutenberg_import.GutenbergTextCleaner;
 
 /** All tests are local: no Gutendex or gutenberg.org network calls. */
 class GutendexDownloadDataAccessObjectTest {
@@ -33,7 +35,8 @@ class GutendexDownloadDataAccessObjectTest {
                 "text/plain; charset=utf-8", "A line of text.\nAn em dash — and café.\n"
                         .getBytes(StandardCharsets.UTF_8)));
         server.createContext("/bom", exchange -> reply(exchange, 200,
-                "text/plain; charset=utf-8", "\uFEFFFirst line\nSecond line".getBytes(StandardCharsets.UTF_8)));
+                "text/plain; charset=utf-8",
+                "\uFEFFFirst line\nSecond line".getBytes(StandardCharsets.UTF_8)));
         server.createContext("/latin1", exchange -> reply(exchange, 200,
                 "text/plain; charset=iso-8859-1", "café".getBytes(StandardCharsets.ISO_8859_1)));
         server.createContext("/latin1-noheader", exchange -> reply(exchange, 200,
@@ -80,12 +83,14 @@ class GutendexDownloadDataAccessObjectTest {
     }
 
     private GutenbergBook book(Map<String, String> formats) {
-        return new GutenbergBook(1513, "Romeo and Juliet", List.of("Shakespeare, William"), formats);
+        return new GutenbergBook(1513, "Romeo and Juliet", List.of("Shakespeare, William"),
+                formats);
     }
 
     @Test
     void downloadsRawTextAndPreservesLineBreaks() {
-        String text = dao.downloadPlainText(book(Map.of("text/plain; charset=utf-8", baseUrl + "/utf8")));
+        String text = dao.downloadPlainText(
+                book(Map.of("text/plain; charset=utf-8", baseUrl + "/utf8")));
         assertEquals("A line of text.\nAn em dash — and café.\n", text);
     }
 
@@ -97,7 +102,8 @@ class GutendexDownloadDataAccessObjectTest {
 
     @Test
     void decodesCharsetFromHttpHeader() {
-        String text = dao.downloadPlainText(book(Map.of("text/plain; charset=utf-8", baseUrl + "/latin1")));
+        String text = dao.downloadPlainText(
+                book(Map.of("text/plain; charset=utf-8", baseUrl + "/latin1")));
         assertEquals("café", text);
     }
 
@@ -117,7 +123,8 @@ class GutendexDownloadDataAccessObjectTest {
 
     @Test
     void defaultsToUtf8WhenNoCharsetIsSpecified() {
-        String text = dao.downloadPlainText(book(Map.of("text/plain", baseUrl + "/missing-header")));
+        String text = dao.downloadPlainText(
+                book(Map.of("text/plain", baseUrl + "/missing-header")));
         assertEquals("Some UTF-8 text — okay", text);
     }
 
