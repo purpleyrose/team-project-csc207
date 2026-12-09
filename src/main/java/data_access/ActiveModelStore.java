@@ -1,12 +1,11 @@
 package data_access;
 
 import entities.Model;
+import java.util.Optional;
 import model.TrainableModel;
 import use_case.generate_text.GenerateTextDataAccessInterface;
 import use_case.generate_text.ModelGeneration;
 import use_case.save_load_model.ActiveModelAccess;
-
-import java.util.Optional;
 
 /**
  * Holds the model the app is currently using: the last one trained or loaded.
@@ -46,7 +45,9 @@ public final class ActiveModelStore implements GenerateTextDataAccessInterface, 
     @Override
     public Optional<ModelGeneration> getActiveModel() {
         TrainableModel current = model;
-        return current == null ? Optional.empty() : Optional.of(new TrainedModelGeneration(current));
+        return current == null
+                ? Optional.empty()
+                : Optional.of(new TrainedModelGeneration(current));
     }
 
     @Override

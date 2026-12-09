@@ -1,13 +1,12 @@
 package torch;
 
-import org.junit.jupiter.api.Test;
-
-import java.util.Random;
-import java.util.function.BinaryOperator;
-
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Random;
+import java.util.function.BinaryOperator;
+import org.junit.jupiter.api.Test;
 
 /**
  * Checks that {@link FastTensor}'s fast paths for element-wise operations and
@@ -50,7 +49,7 @@ class FastTensorBroadcastTest {
             // Keep values away from 0 so division is well behaved.
             data[i] = (float) (random.nextGaussian() + (random.nextBoolean() ? 2 : -2));
         }
-        return new Tensor[]{new FastTensor(data, shape), new NaiveTensor(data, shape)};
+        return new Tensor[] {new FastTensor(data, shape), new NaiveTensor(data, shape)};
     }
 
     /**
@@ -100,8 +99,8 @@ class FastTensorBroadcastTest {
     /** Shapes that can't broadcast are still rejected. */
     @Test
     void incompatibleShapesAreStillRejected() {
-        Tensor a = new FastTensor(new float[6], new int[]{2, 3});
-        Tensor b = new FastTensor(new float[4], new int[]{4});
+        Tensor a = new FastTensor(new float[6], new int[] {2, 3});
+        Tensor b = new FastTensor(new float[4], new int[] {4});
 
         assertThrows(IllegalArgumentException.class, () -> a.add(b));
     }
@@ -109,19 +108,19 @@ class FastTensorBroadcastTest {
     /** The inputs are not changed. */
     @Test
     void inputsAreUnchanged() {
-        Tensor a = new FastTensor(new float[]{1, 2, 3, 4}, new int[]{2, 2});
-        Tensor b = new FastTensor(new float[]{10, 20}, new int[]{2});
+        Tensor a = new FastTensor(new float[] {1, 2, 3, 4}, new int[] {2, 2});
+        Tensor b = new FastTensor(new float[] {10, 20}, new int[] {2});
 
         a.add(b);
 
-        assertArrayEquals(new float[]{1, 2, 3, 4}, a.toArray(), 0f);
-        assertArrayEquals(new float[]{10, 20}, b.toArray(), 0f);
+        assertArrayEquals(new float[] {1, 2, 3, 4}, a.toArray(), 0f);
+        assertArrayEquals(new float[] {10, 20}, b.toArray(), 0f);
     }
 
     /** Transposing a matrix matches the general code, in both argument orders. */
     @Test
     void matrixTransposeMatchesNaive() {
-        Tensor[] t = pair(new int[]{3, 5}, new Random(7));
+        Tensor[] t = pair(new int[] {3, 5}, new Random(7));
 
         assertArrayEquals(t[1].transpose(0, 1).shape(), t[0].transpose(0, 1).shape());
         assertArrayEquals(t[1].transpose(0, 1).toArray(), t[0].transpose(0, 1).toArray(), 0f);
@@ -131,7 +130,7 @@ class FastTensorBroadcastTest {
     /** Transposing other ranks still works through the general code. */
     @Test
     void otherTransposesMatchNaive() {
-        Tensor[] t = pair(new int[]{2, 3, 4}, new Random(8));
+        Tensor[] t = pair(new int[] {2, 3, 4}, new Random(8));
 
         assertArrayEquals(t[1].transpose(0, 2).toArray(), t[0].transpose(0, 2).toArray(), 0f);
         assertArrayEquals(t[1].transpose(1, 2).shape(), t[0].transpose(1, 2).shape());

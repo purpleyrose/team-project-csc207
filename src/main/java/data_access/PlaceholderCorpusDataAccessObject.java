@@ -1,13 +1,12 @@
 package data_access;
 
 import entities.Corpus;
-import use_case.train_model.TrainModelDataAccessInterface;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
+import use_case.train_model.TrainModelDataAccessInterface;
 
 /**
  * TEMPORARY stand-in until Load Corpus is merged: gives Train Model the bundled
@@ -52,7 +51,8 @@ public class PlaceholderCorpusDataAccessObject implements TrainModelDataAccessIn
 
     /** Reads the bundled text, or returns an empty string if it is missing. */
     private static String readResource() {
-        try (InputStream in = PlaceholderCorpusDataAccessObject.class.getResourceAsStream(RESOURCE)) {
+        try (InputStream in =
+                PlaceholderCorpusDataAccessObject.class.getResourceAsStream(RESOURCE)) {
             return in == null ? "" : new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new UncheckedIOException(e);

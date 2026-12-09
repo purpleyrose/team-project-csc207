@@ -1,23 +1,21 @@
 package view;
 
+import interface_adapter.save_load_model.SaveLoadModelController;
+import interface_adapter.save_load_model.SaveLoadModelState;
+import interface_adapter.save_load_model.SaveLoadModelStatus;
+import interface_adapter.save_load_model.SaveLoadModelViewModel;
 import java.awt.FlowLayout;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.Locale;
-
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.filechooser.FileNameExtensionFilter;
-
-import interface_adapter.save_load_model.SaveLoadModelController;
-import interface_adapter.save_load_model.SaveLoadModelState;
-import interface_adapter.save_load_model.SaveLoadModelStatus;
-import interface_adapter.save_load_model.SaveLoadModelViewModel;
 
 /**
  * The Save Model and Load Model buttons, with a one-line status. It sits in the top bar,
@@ -113,7 +111,8 @@ public class ModelFilePanel extends JPanel {
         int lineBreak = message.indexOf('\n');
         status.setText(lineBreak < 0 ? message : message.substring(0, lineBreak));
         status.setToolTipText(message.isEmpty() ? null : message);
-        status.setForeground(state.status() == SaveLoadModelStatus.FAILED ? Theme.DANGER : Theme.SUCCESS);
+        status.setForeground(state.status() == SaveLoadModelStatus.FAILED
+                ? Theme.DANGER : Theme.SUCCESS);
         updateButtons();
         if (state.status() == SaveLoadModelStatus.FAILED) {
             showError(message);
@@ -179,7 +178,8 @@ public class ModelFilePanel extends JPanel {
     private static JFileChooser modelFileChooser(String title) {
         JFileChooser chooser = new JFileChooser();
         chooser.setDialogTitle(title);
-        chooser.setFileFilter(new FileNameExtensionFilter("Model files (*." + EXTENSION + ")", EXTENSION));
+        chooser.setFileFilter(new FileNameExtensionFilter(
+                "Model files (*." + EXTENSION + ")", EXTENSION));
         return chooser;
     }
 

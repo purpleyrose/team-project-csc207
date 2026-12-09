@@ -1,18 +1,18 @@
 package use_case.export_text;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.IOException;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import org.junit.jupiter.api.Test;
 
 /** Exercises the export input and output boundaries with an in-memory writer. */
 class ExportTextInteractorTest {
-    private final ExportDestination destination = ExportDestination.newFile(Path.of("continuation.txt"));
+    private final ExportDestination destination =
+            ExportDestination.newFile(Path.of("continuation.txt"));
     private final List<String> events = new ArrayList<>();
     private final ExportTextOutputBoundary presenter = new ExportTextOutputBoundary() {
         @Override
@@ -50,7 +50,8 @@ class ExportTextInteractorTest {
         export.execute(new ExportTextInputData(destination, "text"));
 
         assertEquals(List.of("Could not save continuation.txt.\n"
-                + "A file with this name now exists. Choose another name or confirm replacement."), events);
+                + "A file with this name now exists. Choose another name or confirm "
+                + "replacement."), events);
     }
 
     @Test

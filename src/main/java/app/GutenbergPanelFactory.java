@@ -6,14 +6,13 @@ import interface_adapter.gutenberg_import.ImportViewModel;
 import interface_adapter.gutenberg_search.SearchController;
 import interface_adapter.gutenberg_search.SearchPresenter;
 import interface_adapter.gutenberg_search.SearchViewModel;
+import java.util.Objects;
 import use_case.gutenberg_import.DownloadDataAccessInterface;
 import use_case.gutenberg_import.ImportCorpusDataAccessInterface;
 import use_case.gutenberg_import.ImportInteractor;
 import use_case.gutenberg_search.SearchDataAccessInterface;
 import use_case.gutenberg_search.SearchInteractor;
 import view.GutenbergImportPanel;
-
-import java.util.Objects;
 
 /**
  * Creates the Gutenberg adapters and panel without coupling the Swing view to data access.
@@ -25,12 +24,26 @@ public final class GutenbergPanelFactory {
 
     /** Includes the import view model so AppBuilder can refresh the shared corpus display. */
     public record Components(GutenbergImportPanel panel, ImportViewModel importViewModel) {
+        /**
+         * Validates the components.
+         *
+         * @throws NullPointerException if {@code panel} or {@code importViewModel} is null
+         */
         public Components {
             Objects.requireNonNull(panel, "panel");
             Objects.requireNonNull(importViewModel, "importViewModel");
         }
     }
 
+    /**
+     * Wires the Gutenberg search and import use cases and builds their panel.
+     *
+     * @param searchDao the data access object used to search Project Gutenberg
+     * @param downloadDao the data access object used to download book text
+     * @param sharedCorpusStore the corpus store that imported books are added to
+     * @return the panel together with its import view model
+     * @throws NullPointerException if any argument is null
+     */
     public static Components create(SearchDataAccessInterface searchDao,
                                     DownloadDataAccessInterface downloadDao,
                                     ImportCorpusDataAccessInterface sharedCorpusStore) {

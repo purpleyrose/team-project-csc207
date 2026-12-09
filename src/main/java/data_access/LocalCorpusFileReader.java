@@ -1,12 +1,11 @@
 package data_access;
 
-import use_case.load_corpus.CorpusFileReader;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import use_case.load_corpus.CorpusFileReader;
 
 /**
  * Reads local files for the Load Corpus use case.

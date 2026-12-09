@@ -1,22 +1,21 @@
 package model;
 
-import org.junit.jupiter.api.Test;
-import torch.FastTensorFactory;
-import torch.TensorFactory;
-import torch.autograd.Parameter;
-import torch.autograd.Variable;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
-
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import org.junit.jupiter.api.Test;
+import torch.FastTensorFactory;
+import torch.TensorFactory;
+import torch.autograd.Parameter;
+import torch.autograd.Variable;
 
 /** Tests for {@link TransformerBlock}. */
 class TransformerBlockTest {
@@ -65,7 +64,7 @@ class TransformerBlockTest {
      * @return the input
      */
     private static Variable input(float[] data) {
-        return Variable.constant(FACTORY.create(data, new int[]{data.length / D_MODEL, D_MODEL}));
+        return Variable.constant(FACTORY.create(data, new int[] {data.length / D_MODEL, D_MODEL}));
     }
 
     /**
@@ -96,7 +95,7 @@ class TransformerBlockTest {
     void outputHasTheSameShapeAsTheInput() {
         Variable y = block(1).forward(input(randomRows(5, 2)));
 
-        assertArrayEquals(new int[]{5, D_MODEL}, y.shape());
+        assertArrayEquals(new int[] {5, D_MODEL}, y.shape());
     }
 
     /**
@@ -121,7 +120,7 @@ class TransformerBlockTest {
 
     /** The block still cannot see the future: changing the last token leaves earlier rows alone. */
     @Test
-    void changingALaterTokenDoesNotChangeEarlierOutputs() {
+    void changingLaterTokenDoesNotChangeEarlierOutputs() {
         TransformerBlock block = block(5);
         float[] data = randomRows(5, 6);
         Variable before = block.forward(input(data));
@@ -157,12 +156,14 @@ class TransformerBlockTest {
     void parameterShapesFollowTheSpec() {
         Map<String, Parameter> params = block(0).namedParameters();
 
-        assertArrayEquals(new int[]{D_MODEL}, params.get("blocks.0.ln1.gamma").value().shape());
-        assertArrayEquals(new int[]{D_MODEL}, params.get("blocks.0.ln2.beta").value().shape());
-        assertArrayEquals(new int[]{D_MODEL, D_FF}, params.get("blocks.0.ff.in.weight").value().shape());
-        assertArrayEquals(new int[]{D_FF}, params.get("blocks.0.ff.in.bias").value().shape());
-        assertArrayEquals(new int[]{D_FF, D_MODEL}, params.get("blocks.0.ff.out.weight").value().shape());
-        assertArrayEquals(new int[]{D_MODEL}, params.get("blocks.0.ff.out.bias").value().shape());
+        assertArrayEquals(new int[] {D_MODEL}, params.get("blocks.0.ln1.gamma").value().shape());
+        assertArrayEquals(new int[] {D_MODEL}, params.get("blocks.0.ln2.beta").value().shape());
+        assertArrayEquals(new int[] {D_MODEL, D_FF},
+                params.get("blocks.0.ff.in.weight").value().shape());
+        assertArrayEquals(new int[] {D_FF}, params.get("blocks.0.ff.in.bias").value().shape());
+        assertArrayEquals(new int[] {D_FF, D_MODEL},
+                params.get("blocks.0.ff.out.weight").value().shape());
+        assertArrayEquals(new int[] {D_MODEL}, params.get("blocks.0.ff.out.bias").value().shape());
     }
 
     /** Layer norm scales start at 1 and shifts at 0, so the norms start as plain normalisation. */
@@ -173,9 +174,11 @@ class TransformerBlockTest {
         Arrays.fill(ones, 1f);
 
         assertArrayEquals(ones, params.get("blocks.0.ln1.gamma").value().toArray(), 0f);
-        assertArrayEquals(new float[D_MODEL], params.get("blocks.0.ln1.beta").value().toArray(), 0f);
+        assertArrayEquals(new float[D_MODEL], params.get("blocks.0.ln1.beta").value().toArray(),
+                0f);
         assertArrayEquals(ones, params.get("blocks.0.ln2.gamma").value().toArray(), 0f);
-        assertArrayEquals(new float[D_MODEL], params.get("blocks.0.ln2.beta").value().toArray(), 0f);
+        assertArrayEquals(new float[D_MODEL], params.get("blocks.0.ln2.beta").value().toArray(),
+                0f);
     }
 
     /** After a backward pass, every one of the 16 parameters has a gradient. */
@@ -199,9 +202,9 @@ class TransformerBlockTest {
                 block(10).forward(x).data().toArray(), 0f);
     }
 
-    /** A head count that does not divide {@code dModel} is rejected. */
+    /** A head count that does not divide {@code modelDim} is rejected. */
     @Test
-    void rejectsHeadsThatDoNotDivideDModel() {
+    void rejectsHeadsThatDoNotDivideModelDim() {
         assertThrows(IllegalArgumentException.class,
                 () -> new TransformerBlock("blocks.0", 8, 3, 32, new Random(0)));
     }

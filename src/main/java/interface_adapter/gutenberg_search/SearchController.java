@@ -1,12 +1,11 @@
 package interface_adapter.gutenberg_search;
 
-import use_case.gutenberg_search.SearchInputBoundary;
-import use_case.gutenberg_search.SearchInputData;
-
-import javax.swing.SwingUtilities;
-import javax.swing.SwingWorker;
 import java.util.Objects;
 import java.util.concurrent.ExecutionException;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
+import use_case.gutenberg_search.SearchInputBoundary;
+import use_case.gutenberg_search.SearchInputData;
 
 /**
  * Receives the Corpus screen's search parameters and starts the search use case.
@@ -16,6 +15,12 @@ public class SearchController {
     private final SearchInputBoundary searchInputBoundary;
     private final SearchViewModel viewModel;
 
+    /**
+     * Creates a controller for the Gutenberg search use case.
+     *
+     * @param searchInputBoundary the search use case to run
+     * @param viewModel the view model that tracks search progress
+     */
     public SearchController(SearchInputBoundary searchInputBoundary,
                             SearchViewModel viewModel) {
         this.searchInputBoundary = Objects.requireNonNull(searchInputBoundary);
@@ -33,7 +38,8 @@ public class SearchController {
     public boolean execute(String query, Integer authorYearStart,
                            Integer authorYearEnd, boolean bySubject) {
         if (!SwingUtilities.isEventDispatchThread()) {
-            throw new IllegalStateException("SearchController.execute must run on the Swing event dispatch thread.");
+            throw new IllegalStateException(
+                    "SearchController.execute must run on the Swing event dispatch thread.");
         }
         if (viewModel.getState().searching()) {
             return false;

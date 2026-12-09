@@ -1,7 +1,12 @@
 package data_access;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import entities.Model;
+import entities.ModelConfig;
+import entities.Tokenizer;
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -18,13 +23,8 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.zip.CRC32;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-
-import entities.Model;
-import entities.ModelConfig;
-import entities.Tokenizer;
 import torch.NaiveTensorFactory;
 import torch.Tensor;
 import torch.TensorFactory;
@@ -44,8 +44,8 @@ class TgswModelWeightsDataAccessObjectLoadTest {
     private static final Map<String, int[]> EXPECTED_SHAPES = new LinkedHashMap<>();
 
     static {
-        EXPECTED_SHAPES.put("embed.token", new int[]{4, 2});
-        EXPECTED_SHAPES.put("lm_head.weight", new int[]{2, 4});
+        EXPECTED_SHAPES.put("embed.token", new int[] {4, 2});
+        EXPECTED_SHAPES.put("lm_head.weight", new int[] {2, 4});
     }
 
     @TempDir
@@ -54,7 +54,8 @@ class TgswModelWeightsDataAccessObjectLoadTest {
     private final TgswModelWeightsDataAccessObject dao = new TgswModelWeightsDataAccessObject(
             (config, tokenizer, seed) -> {
                 if (!"transformer".equals(config.getArchitecture())) {
-                    throw new IllegalArgumentException("Unknown architecture '" + config.getArchitecture() + "'");
+                    throw new IllegalArgumentException(
+                            "Unknown architecture '" + config.getArchitecture() + "'");
                 }
                 return new FakeModel(config, tokenizer);
             },
@@ -73,10 +74,10 @@ class TgswModelWeightsDataAccessObjectLoadTest {
         assertEquals("transformer", config.getArchitecture());
         assertEquals(4, config.getVocabSize());
         assertEquals(8, config.getContextLength());
-        assertEquals(2, config.getDModel());
-        assertEquals(1, config.getNLayers());
-        assertEquals(1, config.getNHeads());
-        assertEquals(8, config.getDFf());
+        assertEquals(2, config.getModelDim());
+        assertEquals(1, config.getNumLayers());
+        assertEquals(1, config.getNumHeads());
+        assertEquals(8, config.getFeedForwardDim());
         assertEquals(OptionalDouble.of(0.001f), config.getLearningRate());
         assertEquals(OptionalInt.of(500), config.getTrainSteps());
         assertEquals(OptionalDouble.of(1.25f), config.getFinalLoss());
@@ -87,15 +88,15 @@ class TgswModelWeightsDataAccessObjectLoadTest {
         assertEquals(List.of(), model.tokenizer().merges());
 
         Tensor embed = model.parameters().get("embed.token");
-        assertArrayEquals(new int[]{4, 2}, embed.shape());
-        assertArrayEquals(new float[]{0, 1, 2, 3, 4, 5, 6, 7}, embed.toArray());
+        assertArrayEquals(new int[] {4, 2}, embed.shape());
+        assertArrayEquals(new float[] {0, 1, 2, 3, 4, 5, 6, 7}, embed.toArray());
         Tensor head = model.parameters().get("lm_head.weight");
-        assertArrayEquals(new int[]{2, 4}, head.shape());
-        assertArrayEquals(new float[]{8, 9, 10, 11, 12, 13, 14, 15}, head.toArray());
+        assertArrayEquals(new int[] {2, 4}, head.shape());
+        assertArrayEquals(new float[] {8, 9, 10, 11, 12, 13, 14, 15}, head.toArray());
     }
 
     @Test
-    void savingALoadedModelReproducesTheFile() throws Exception {
+    void savingLoadedModelReproducesTheFile() throws Exception {
         byte[] original = TgswFile.valid().build();
         Model model = load(original);
 
@@ -109,19 +110,20 @@ class TgswModelWeightsDataAccessObjectLoadTest {
     void loadsBpeTokenizerWithMerges() throws Exception {
         TgswFile file = TgswFile.valid();
         file.tokenizerType = "bpe";
-        file.merges = List.of(new int[]{0, 1}, new int[]{2, 3});
+        file.merges = List.of(new int[] {0, 1}, new int[] {2, 3});
 
         Tokenizer tokenizer = load(file.build()).tokenizer();
         assertEquals("bpe", tokenizer.type());
         assertEquals(2, tokenizer.merges().size());
-        assertArrayEquals(new int[]{0, 1}, tokenizer.merges().get(0));
-        assertArrayEquals(new int[]{2, 3}, tokenizer.merges().get(1));
+        assertArrayEquals(new int[] {0, 1}, tokenizer.merges().get(0));
+        assertArrayEquals(new int[] {2, 3}, tokenizer.merges().get(1));
     }
 
     @Test
     void optionalConfigKeysCanBeAbsent() throws Exception {
         TgswFile file = TgswFile.valid()
-                .remove("learning_rate").remove("train_steps").remove("final_loss").remove("corpus_name");
+                .remove("learning_rate").remove("train_steps").remove("final_loss")
+                .remove("corpus_name");
 
         ModelConfig config = load(file.build()).config();
         assertEquals(OptionalDouble.empty(), config.getLearningRate());
@@ -149,7 +151,8 @@ class TgswModelWeightsDataAccessObjectLoadTest {
         Collections.reverse(file.tensors);
 
         Model model = load(file.build());
-        assertArrayEquals(new float[]{0, 1, 2, 3, 4, 5, 6, 7}, model.parameters().get("embed.token").toArray());
+        assertArrayEquals(new float[] {0, 1, 2, 3, 4, 5, 6, 7},
+                model.parameters().get("embed.token").toArray());
     }
 
     // ------------------------------------------------------------------
@@ -176,7 +179,8 @@ class TgswModelWeightsDataAccessObjectLoadTest {
 
     @Test
     void rejectsMissingRequiredKey() throws IOException {
-        assertInvalid(TgswFile.valid().remove("d_model").build(), "Missing required config key 'd_model'");
+        assertInvalid(TgswFile.valid().remove("d_model").build(),
+                "Missing required config key 'd_model'");
     }
 
     @Test
@@ -199,12 +203,14 @@ class TgswModelWeightsDataAccessObjectLoadTest {
 
     @Test
     void rejectsUnknownConfigTypeTag() throws IOException {
-        assertInvalid(TgswFile.valid().put("future", 7, 0).build(), "Unknown config type tag 7 for key 'future'");
+        assertInvalid(TgswFile.valid().put("future", 7, 0).build(),
+                "Unknown config type tag 7 for key 'future'");
     }
 
     @Test
     void rejectsDuplicateConfigKey() throws IOException {
-        assertInvalid(TgswFile.valid().put("d_model", 0, 2).build(), "Duplicate config key 'd_model'");
+        assertInvalid(TgswFile.valid().put("d_model", 0, 2).build(),
+                "Duplicate config key 'd_model'");
     }
 
     // ------------------------------------------------------------------
@@ -229,7 +235,7 @@ class TgswModelWeightsDataAccessObjectLoadTest {
     void reportsTokenizerFactoryRejectionAsInvalidFile() throws IOException {
         TgswFile file = TgswFile.valid();
         file.tokenizerType = "bpe";
-        file.merges = List.of(new int[]{0, 99});
+        file.merges = List.of(new int[] {0, 99});
         assertInvalid(file.build(), "Merge 0 refers to unknown token ID 99");
     }
 
@@ -240,7 +246,7 @@ class TgswModelWeightsDataAccessObjectLoadTest {
     @Test
     void rejectsTensorWithZeroDimension() throws IOException {
         TgswFile file = TgswFile.valid();
-        file.tensors.set(0, new FileTensor("embed.token", new int[]{0, 2}, new float[0]));
+        file.tensors.set(0, new FileTensor("embed.token", new int[] {0, 2}, new float[0]));
         assertInvalid(file.build(), "Tensor 'embed.token' has invalid shape [0, 2]");
     }
 
@@ -268,14 +274,14 @@ class TgswModelWeightsDataAccessObjectLoadTest {
     @Test
     void rejectsUnexpectedTensor() throws IOException {
         TgswFile file = TgswFile.valid();
-        file.tensors.add(new FileTensor("foo", new int[]{1}, new float[]{0}));
+        file.tensors.add(new FileTensor("foo", new int[] {1}, new float[] {0}));
         assertInvalid(file.build(), "Unexpected tensor 'foo'");
     }
 
     @Test
     void rejectsWrongShapedTensor() throws IOException {
         TgswFile file = TgswFile.valid();
-        file.tensors.set(0, new FileTensor("embed.token", new int[]{2, 4}, new float[8]));
+        file.tensors.set(0, new FileTensor("embed.token", new int[] {2, 4}, new float[8]));
         assertInvalid(file.build(), "Shape mismatch for 'embed.token': file [2, 4], model [4, 2]");
     }
 
@@ -330,7 +336,8 @@ class TgswModelWeightsDataAccessObjectLoadTest {
     @Test
     void rejectsHugeTensorWithoutAllocating() throws IOException {
         TgswFile file = TgswFile.valid();
-        file.tensors.set(0, new FileTensor("embed.token", new int[]{65536, 65536, 65536}, new float[0]));
+        file.tensors.set(0,
+                new FileTensor("embed.token", new int[] {65536, 65536, 65536}, new float[0]));
         assertInvalid(file.build(), "File is truncated");
     }
 
@@ -339,7 +346,7 @@ class TgswModelWeightsDataAccessObjectLoadTest {
     // ------------------------------------------------------------------
 
     @Test
-    void missingFileIsAnIOException() {
+    void missingFileIsAnIoException() {
         assertThrows(IOException.class, () -> dao.load(dir.resolve("absent.tgsw").toString()));
     }
 
@@ -363,7 +370,10 @@ class TgswModelWeightsDataAccessObjectLoadTest {
 
     // ---- stubs ----
 
-    /** A model that checks loaded parameters against {@link #EXPECTED_SHAPES}, like a real one would. */
+    /**
+     * A model that checks loaded parameters against {@link #EXPECTED_SHAPES}, like a real one
+     * would.
+     */
     private static final class FakeModel implements Model {
         private final ModelConfig config;
         private final Tokenizer tokenizer;
@@ -374,20 +384,33 @@ class TgswModelWeightsDataAccessObjectLoadTest {
             this.tokenizer = tokenizer;
         }
 
-        @Override public LinkedHashMap<String, Tensor> parameters() { return parameters; }
-        @Override public ModelConfig config() { return config; }
-        @Override public Tokenizer tokenizer() { return tokenizer; }
+        @Override
+        public LinkedHashMap<String, Tensor> parameters() {
+            return parameters;
+        }
+
+        @Override
+        public ModelConfig config() {
+            return config;
+        }
+
+        @Override
+        public Tokenizer tokenizer() {
+            return tokenizer;
+        }
 
         @Override
         public void loadParameters(Map<String, Tensor> loaded) {
             for (Map.Entry<String, int[]> expected : EXPECTED_SHAPES.entrySet()) {
                 Tensor tensor = loaded.get(expected.getKey());
                 if (tensor == null) {
-                    throw new IllegalArgumentException("Missing tensor '" + expected.getKey() + "'");
+                    throw new IllegalArgumentException(
+                            "Missing tensor '" + expected.getKey() + "'");
                 }
                 if (!Arrays.equals(expected.getValue(), tensor.shape())) {
-                    throw new IllegalArgumentException("Shape mismatch for '" + expected.getKey() + "': file "
-                            + Arrays.toString(tensor.shape()) + ", model " + Arrays.toString(expected.getValue()));
+                    throw new IllegalArgumentException("Shape mismatch for '" + expected.getKey()
+                            + "': file " + Arrays.toString(tensor.shape()) + ", model "
+                            + Arrays.toString(expected.getValue()));
                 }
             }
             for (String name : loaded.keySet()) {
@@ -411,7 +434,8 @@ class TgswModelWeightsDataAccessObjectLoadTest {
             for (int i = 0; i < merges.size(); i++) {
                 for (int id : merges.get(i)) {
                     if (id < 0 || id >= tokens.size()) {
-                        throw new IllegalArgumentException("Merge " + i + " refers to unknown token ID " + id);
+                        throw new IllegalArgumentException(
+                                "Merge " + i + " refers to unknown token ID " + id);
                     }
                 }
             }
@@ -420,9 +444,20 @@ class TgswModelWeightsDataAccessObjectLoadTest {
             this.merges = merges;
         }
 
-        @Override public String type() { return type; }
-        @Override public List<String> tokens() { return tokens; }
-        @Override public List<int[]> merges() { return merges; }
+        @Override
+        public String type() {
+            return type;
+        }
+
+        @Override
+        public List<String> tokens() {
+            return tokens;
+        }
+
+        @Override
+        public List<int[]> merges() {
+            return merges;
+        }
     }
 
     // ---- independent writer, written from docs/weight-format.md ----
@@ -479,9 +514,10 @@ class TgswModelWeightsDataAccessObjectLoadTest {
                     .put("train_steps", 0, 500)
                     .put("final_loss", 1, 1.25f)
                     .put("corpus_name", 2, "Shakespeare sonnets");
-            file.tensors.add(new FileTensor("embed.token", new int[]{4, 2}, new float[]{0, 1, 2, 3, 4, 5, 6, 7}));
-            file.tensors.add(new FileTensor("lm_head.weight", new int[]{2, 4},
-                    new float[]{8, 9, 10, 11, 12, 13, 14, 15}));
+            file.tensors.add(new FileTensor("embed.token", new int[] {4, 2},
+                    new float[] {0, 1, 2, 3, 4, 5, 6, 7}));
+            file.tensors.add(new FileTensor("lm_head.weight", new int[] {2, 4},
+                    new float[] {8, 9, 10, 11, 12, 13, 14, 15}));
             return file;
         }
 

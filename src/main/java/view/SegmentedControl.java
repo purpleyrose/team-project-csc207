@@ -1,14 +1,14 @@
 package view;
 
-import javax.swing.BorderFactory;
-import javax.swing.ButtonGroup;
-import javax.swing.JToggleButton;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
 import java.awt.RenderingHints;
+import javax.swing.BorderFactory;
+import javax.swing.ButtonGroup;
+import javax.swing.JToggleButton;
 
 /**
  * A row of options in a rounded grey track, where exactly one option is selected: the
@@ -34,7 +34,8 @@ public final class SegmentedControl extends RoundedPanel {
      */
     public SegmentedControl(Color track) {
         super(new GridLayout(1, 0, TRACK_PADDING, 0), track, null, Theme.CONTROL_RADIUS);
-        setBorder(BorderFactory.createEmptyBorder(TRACK_PADDING, TRACK_PADDING, TRACK_PADDING, TRACK_PADDING));
+        setBorder(BorderFactory.createEmptyBorder(
+                TRACK_PADDING, TRACK_PADDING, TRACK_PADDING, TRACK_PADDING));
     }
 
     /**
@@ -83,7 +84,8 @@ public final class SegmentedControl extends RoundedPanel {
         protected void paintComponent(Graphics g) {
             if (isSelected()) {
                 Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.setColor(Theme.SURFACE);
                 g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
                 g2.setColor(Theme.BORDER);

@@ -2,19 +2,17 @@ package model;
 
 import entities.ModelConfig;
 import entities.Tokenizer;
-import torch.FastTensorFactory;
-import torch.Tensor;
-import torch.TensorFactory;
-import torch.autograd.Parameter;
-import torch.autograd.Variable;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
-
+import torch.FastTensorFactory;
+import torch.Tensor;
+import torch.TensorFactory;
+import torch.autograd.Parameter;
+import torch.autograd.Variable;
 
 /**
  * A small GPT-style transformer: token and position embeddings, a stack of
@@ -34,17 +32,17 @@ public final class TransformerModel implements TrainableModel {
     /** Converts between text and token IDs. */
     private final Tokenizer tokenizer;
 
-    /** One row per token ID, shape {@code [vocabSize, dModel]}. */
+    /** One row per token ID, shape {@code [vocabSize, modelDim]}. */
     private final Parameter tokenEmbedding;
-    /** One row per position in the context, shape {@code [contextLength, dModel]}. */
+    /** One row per position in the context, shape {@code [contextLength, modelDim]}. */
     private final Parameter positionEmbedding;
     /** The transformer blocks, applied in order. */
     private final List<TransformerBlock> blocks;
-    /** Final layer norm scale, shape {@code [dModel]}, starts as all 1s. */
+    /** Final layer norm scale, shape {@code [modelDim]}, starts as all 1s. */
     private final Parameter lnFinalGamma;
-    /** Final layer norm shift, shape {@code [dModel]}, starts as all 0s. */
+    /** Final layer norm shift, shape {@code [modelDim]}, starts as all 0s. */
     private final Parameter lnFinalBeta;
-    /** Turns each row into one score per token ID: {@code dModel → vocabSize}, no bias. */
+    /** Turns each row into one score per token ID: {@code modelDim → vocabSize}, no bias. */
     private final Linear lmHead;
 
     /** Every parameter by its spec name, in the spec's order. */
@@ -61,7 +59,8 @@ public final class TransformerModel implements TrainableModel {
      */
     public TransformerModel(ModelConfig config, Tokenizer tokenizer, long seed) {
         if (!"transformer".equals(config.getArchitecture())) {
-            throw new IllegalArgumentException("TransformerModel needs architecture 'transformer', got '"
+            throw new IllegalArgumentException(
+                    "TransformerModel needs architecture 'transformer', got '"
                     + config.getArchitecture() + "'");
         }
         if (tokenizer.tokens().size() != config.getVocabSize()) {
@@ -71,22 +70,23 @@ public final class TransformerModel implements TrainableModel {
         this.config = config;
         this.tokenizer = tokenizer;
         int vocab = config.getVocabSize();
-        int dModel = config.getDModel();
+        int modelDim = config.getModelDim();
         int contextLength = config.getContextLength();
-        int nLayers = config.getNLayers();
-        int nHeads = config.getNHeads();
-        int dFf = config.getDFf();
+        int numLayers = config.getNumLayers();
+        int numHeads = config.getNumHeads();
+        int feedForwardDim = config.getFeedForwardDim();
         Random random = new Random(seed);
-        this.tokenEmbedding = randomParameter(vocab, dModel, random);
-        this.positionEmbedding = randomParameter(contextLength, dModel, random);
+        this.tokenEmbedding = randomParameter(vocab, modelDim, random);
+        this.positionEmbedding = randomParameter(contextLength, modelDim, random);
         List<TransformerBlock> blockList = new ArrayList<>();
-        for (int i = 0; i < nLayers; i++) {
-            blockList.add(new TransformerBlock("blocks." + i, dModel, nHeads, dFf, random));
+        for (int i = 0; i < numLayers; i++) {
+            blockList.add(new TransformerBlock(
+                    "blocks." + i, modelDim, numHeads, feedForwardDim, random));
         }
         this.blocks = List.copyOf(blockList);
-        this.lnFinalGamma = new Parameter(FACTORY.ones(dModel));
-        this.lnFinalBeta = new Parameter(FACTORY.zeros(dModel));
-        this.lmHead = new Linear("lm_head", dModel, vocab, false, random);
+        this.lnFinalGamma = new Parameter(FACTORY.ones(modelDim));
+        this.lnFinalBeta = new Parameter(FACTORY.zeros(modelDim));
+        this.lmHead = new Linear("lm_head", modelDim, vocab, false, random);
         this.named = buildNamed();
     }
 
@@ -121,7 +121,7 @@ public final class TransformerModel implements TrainableModel {
         for (int i = 0; i < data.length; i++) {
             data[i] = (float) (random.nextGaussian() * INIT_STD);
         }
-        return new Parameter(FACTORY.create(data, new int[]{rows, cols}));
+        return new Parameter(FACTORY.create(data, new int[] {rows, cols}));
     }
 
     /**
@@ -146,16 +146,16 @@ public final class TransformerModel implements TrainableModel {
             positions[i] = i;
         }
 
-        // [seqLen, dModel]: each token's row plus its position's row.
+        // [seqLen, modelDim]: each token's row plus its position's row.
         Variable x = Variable.embedding(tokenEmbedding.get(), tokens)
                 .add(Variable.embedding(positionEmbedding.get(), positions));
 
         for (TransformerBlock block : blocks) {
-            // [seqLen, dModel]
+            // [seqLen, modelDim]
             x = block.forward(x);
         }
 
-        // [seqLen, dModel]
+        // [seqLen, modelDim]
         x = x.layerNorm(lnFinalGamma.get(), lnFinalBeta.get(), EPSILON);
         // [seqLen, vocabSize]
         return lmHead.forward(x);

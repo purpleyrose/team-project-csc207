@@ -4,7 +4,6 @@ import entities.Corpus;
 import entities.CorpusSource;
 import entities.GutenbergBook;
 import entities.SourceType;
-
 import java.util.List;
 import java.util.Objects;
 
@@ -14,6 +13,14 @@ public class ImportInteractor implements ImportInputBoundary {
     private final ImportCorpusDataAccessInterface corpusDataAccessInterface;
     private final ImportOutputBoundary presenter;
 
+    /**
+     * Creates an import interactor.
+     *
+     * @param downloadDataAccessInterface source of plain-text book content
+     * @param corpusDataAccessInterface access to the shared active corpus
+     * @param presenter output boundary for success and failure results
+     * @throws NullPointerException if any argument is null
+     */
     public ImportInteractor(DownloadDataAccessInterface downloadDataAccessInterface,
                             ImportCorpusDataAccessInterface corpusDataAccessInterface,
                             ImportOutputBoundary presenter) {

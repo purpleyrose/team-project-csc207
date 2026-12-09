@@ -73,7 +73,7 @@ public class TrainModelInteractor implements TrainModelInputBoundary {
         if (inputData.getLearningRate() <= 0) {
             return "Learning rate must be positive";
         }
-        if (inputData.getEmbeddingSize() % inputData.getHeads() != 0 ) {
+        if (inputData.getEmbeddingSize() % inputData.getHeads() != 0) {
             return "Embedding size must be a multiple of heads";
         }
         return null;
@@ -96,6 +96,7 @@ public class TrainModelInteractor implements TrainModelInputBoundary {
      * @param inputData the training parameters (e.g. the number of training steps)
      *                  supplied by the caller
      */
+
     @Override
     public void execute(TrainModelInputData inputData) {
         String errorMessage = validate(inputData);
@@ -112,8 +113,8 @@ public class TrainModelInteractor implements TrainModelInputBoundary {
         float finalLoss = trainer.train(
                 corpus,
                 inputData,
-                (step, totalSteps, loss) ->
-                        presenter.prepareProgressView(new TrainModelOutputData(step, totalSteps, loss))
+                (step, totalSteps, loss) -> presenter.prepareProgressView(
+                        new TrainModelOutputData(step, totalSteps, loss))
         );
 
         // A stop request interrupts this thread, and the trainer returns early.

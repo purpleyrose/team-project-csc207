@@ -1,5 +1,14 @@
 package use_case.generate_text;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -7,13 +16,6 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import torch.NaiveTensor;
 import torch.Tensor;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.stream.Stream;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Unit tests for {@link GenerateTextInteractor}.
@@ -43,8 +45,8 @@ class GenerateTextInteractorTest {
         // The prompt encodes to [1, 0, 1]. Only its final two IDs fit in the first prediction.
         assertEquals(List.of("My prompt "), model.encodedPrompts);
         assertEquals(2, model.contexts.size());
-        assertArrayEquals(new int[]{0, 1}, model.contexts.get(0));
-        assertArrayEquals(new int[]{1, 0}, model.contexts.get(1));
+        assertArrayEquals(new int[] {0, 1}, model.contexts.get(0));
+        assertArrayEquals(new int[] {1, 0}, model.contexts.get(1));
         assertEquals(List.of(1.5f, 1.5f), temperatures);
         assertEquals(List.of(" thee", "\n"), presenter.progress);
         assertEquals(List.of("progress", "progress", "success"), presenter.callOrder);
@@ -57,9 +59,9 @@ class GenerateTextInteractorTest {
         executeWith(model, new GenerateTextInputData("A", 3, 1f));
 
         assertEquals(3, model.contexts.size());
-        assertArrayEquals(new int[]{0}, model.contexts.get(0));
-        assertArrayEquals(new int[]{0, 1}, model.contexts.get(1));
-        assertArrayEquals(new int[]{0, 1, 0}, model.contexts.get(2));
+        assertArrayEquals(new int[] {0}, model.contexts.get(0));
+        assertArrayEquals(new int[] {0, 1}, model.contexts.get(1));
+        assertArrayEquals(new int[] {0, 1, 0}, model.contexts.get(2));
         assertEquals(List.of("\n", " thee", "\n"), presenter.progress);
         assertEquals(List.of("progress", "progress", "progress", "success"), presenter.callOrder);
     }
@@ -71,8 +73,8 @@ class GenerateTextInteractorTest {
         executeWith(model, new GenerateTextInputData("AB", 2, 1f));
 
         assertEquals(2, model.contexts.size());
-        assertArrayEquals(new int[]{1}, model.contexts.get(0));
-        assertArrayEquals(new int[]{0}, model.contexts.get(1));
+        assertArrayEquals(new int[] {1}, model.contexts.get(0));
+        assertArrayEquals(new int[] {0}, model.contexts.get(1));
     }
 
     @Test
@@ -248,8 +250,10 @@ class GenerateTextInteractorTest {
                 Arguments.of(new GenerateTextInputData("A", 1, 0f), "temperature"),
                 Arguments.of(new GenerateTextInputData("A", 1, -1f), "temperature"),
                 Arguments.of(new GenerateTextInputData("A", 1, Float.NaN), "temperature"),
-                Arguments.of(new GenerateTextInputData("A", 1, Float.POSITIVE_INFINITY), "temperature"),
-                Arguments.of(new GenerateTextInputData("A", 1, Float.NEGATIVE_INFINITY), "temperature")
+                Arguments.of(new GenerateTextInputData("A", 1, Float.POSITIVE_INFINITY),
+                        "temperature"),
+                Arguments.of(new GenerateTextInputData("A", 1, Float.NEGATIVE_INFINITY),
+                        "temperature")
         );
     }
 
@@ -315,8 +319,8 @@ class GenerateTextInteractorTest {
             // Keep the IDs seen at prediction time, even if the caller later reuses the array.
             contexts.add(context.clone());
             int lastToken = context[context.length - 1];
-            float[] scores = lastToken == 0 ? new float[]{0f, 1f} : new float[]{1f, 0f};
-            return new NaiveTensor(scores, new int[]{2});
+            float[] scores = lastToken == 0 ? new float[] {0f, 1f} : new float[] {1f, 0f};
+            return new NaiveTensor(scores, new int[] {2});
         }
 
         @Override

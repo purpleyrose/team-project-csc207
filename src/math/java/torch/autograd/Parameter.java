@@ -56,7 +56,9 @@ public final class Parameter {
         return leaf;
     }
 
-    /** Removes the calling thread's private leaf, so {@link #get()} returns the shared one again. */
+    /**
+     * Removes the calling thread's private leaf, so {@link #get()} returns the shared one again.
+     */
     public void unbindWorkerLeaf() {
         workerLeaf.remove();
     }

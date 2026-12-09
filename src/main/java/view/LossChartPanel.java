@@ -1,6 +1,5 @@
 package view;
 
-import javax.swing.JComponent;
 import java.awt.BasicStroke;
 import java.awt.Dimension;
 import java.awt.Font;
@@ -12,6 +11,7 @@ import java.awt.geom.Path2D;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import javax.swing.JComponent;
 
 /**
  * Draws the loss curve of a training run: dashed grid lines with loss values
@@ -66,7 +66,8 @@ public class LossChartPanel extends JComponent {
     protected void paintComponent(Graphics g) {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         int w = getWidth() - LEFT;
         int h = getHeight() - TOP - BOTTOM;
         if (w <= 0 || h <= 0) {
@@ -114,7 +115,7 @@ public class LossChartPanel extends JComponent {
         g2.setFont(Theme.mono(11f));
         FontMetrics fm = g2.getFontMetrics();
         g2.setStroke(new BasicStroke(1f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER,
-                10f, new float[]{3f, 5f}, 0f));
+                10f, new float[] {3f, 5f}, 0f));
         for (int i = 0; i <= GRID_LINES; i++) {
             int y = TOP + Math.round(h * i / (float) GRID_LINES);
             g2.setColor(Theme.BORDER);
@@ -172,7 +173,8 @@ public class LossChartPanel extends JComponent {
      * @param lo    loss at the bottom of the plot
      * @param hi    loss at the top of the plot
      */
-    private void addPoint(Path2D.Float path, int i, int n, double right, int h, float lo, float hi) {
+    private void addPoint(Path2D.Float path, int i, int n, double right, int h, float lo,
+                          float hi) {
         float loss = losses.get(i);
         if (!Float.isFinite(loss)) {
             return;

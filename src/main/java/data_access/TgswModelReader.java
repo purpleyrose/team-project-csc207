@@ -1,7 +1,29 @@
 package data_access;
 
-import static data_access.TgswModelWeightsDataAccessObject.*;
+import static data_access.TgswModelWeightsDataAccessObject.KEY_ARCHITECTURE;
+import static data_access.TgswModelWeightsDataAccessObject.KEY_CONTEXT_LENGTH;
+import static data_access.TgswModelWeightsDataAccessObject.KEY_CORPUS_NAME;
+import static data_access.TgswModelWeightsDataAccessObject.KEY_D_FF;
+import static data_access.TgswModelWeightsDataAccessObject.KEY_D_MODEL;
+import static data_access.TgswModelWeightsDataAccessObject.KEY_FINAL_LOSS;
+import static data_access.TgswModelWeightsDataAccessObject.KEY_LEARNING_RATE;
+import static data_access.TgswModelWeightsDataAccessObject.KEY_N_HEADS;
+import static data_access.TgswModelWeightsDataAccessObject.KEY_N_LAYERS;
+import static data_access.TgswModelWeightsDataAccessObject.KEY_TRAIN_STEPS;
+import static data_access.TgswModelWeightsDataAccessObject.KEY_VOCAB_SIZE;
+import static data_access.TgswModelWeightsDataAccessObject.MAGIC;
+import static data_access.TgswModelWeightsDataAccessObject.TAG_F32;
+import static data_access.TgswModelWeightsDataAccessObject.TAG_I32;
+import static data_access.TgswModelWeightsDataAccessObject.TAG_STR;
+import static data_access.TgswModelWeightsDataAccessObject.TOKENIZER_BPE;
+import static data_access.TgswModelWeightsDataAccessObject.TOKENIZER_CHAR;
+import static data_access.TgswModelWeightsDataAccessObject.VERSION;
 
+import entities.Model;
+import entities.ModelConfig;
+import entities.ModelFactory;
+import entities.Tokenizer;
+import entities.TokenizerFactory;
 import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
 import java.io.EOFException;
@@ -17,12 +39,6 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.zip.CRC32;
-
-import entities.Model;
-import entities.ModelConfig;
-import entities.ModelFactory;
-import entities.Tokenizer;
-import entities.TokenizerFactory;
 import torch.Tensor;
 import torch.TensorFactory;
 import use_case.save_load_model.InvalidWeightFileException;
@@ -78,7 +94,8 @@ final class TgswModelReader {
             config = readConfig(in);
             tokenizerType = readString(in);
             if (!TOKENIZER_CHAR.equals(tokenizerType) && !TOKENIZER_BPE.equals(tokenizerType)) {
-                throw new InvalidWeightFileException("Unknown tokenizer type '" + tokenizerType + "'");
+                throw new InvalidWeightFileException(
+                        "Unknown tokenizer type '" + tokenizerType + "'");
             }
             tokens = readTokens(in);
             merges = TOKENIZER_BPE.equals(tokenizerType) ? readMerges(in) : List.of();
@@ -110,7 +127,8 @@ final class TgswModelReader {
     // Sections
     // ------------------------------------------------------------------
 
-    private static void readHeader(DataInputStream in) throws IOException, InvalidWeightFileException {
+    private static void readHeader(DataInputStream in)
+            throws IOException, InvalidWeightFileException {
         byte[] magic = new byte[MAGIC.length];
         in.readFully(magic);
         if (!Arrays.equals(MAGIC, magic)) {
@@ -124,7 +142,10 @@ final class TgswModelReader {
         in.readInt(); // flags: readers must ignore unknown bits
     }
 
-    /** Reads the config into a map whose values are {@code Integer}, {@code Float} or {@code String}. */
+    /**
+     * Reads the config into a map whose values are {@code Integer}, {@code Float} or
+     * {@code String}.
+     */
     private static Map<String, Object> readConfig(DataInputStream in)
             throws IOException, InvalidWeightFileException {
         int count = in.readInt();
@@ -168,7 +189,7 @@ final class TgswModelReader {
         int count = in.readInt();
         List<int[]> merges = new ArrayList<>();
         for (int i = 0; i < count; i++) {
-            merges.add(new int[]{in.readInt(), in.readInt()});
+            merges.add(new int[] {in.readInt(), in.readInt()});
         }
         return merges;
     }
@@ -184,7 +205,8 @@ final class TgswModelReader {
             }
             int rank = in.readInt();
             if (rank < 1) {
-                throw new InvalidWeightFileException("Tensor '" + name + "' has invalid rank " + rank);
+                throw new InvalidWeightFileException(
+                        "Tensor '" + name + "' has invalid rank " + rank);
             }
             requireAvailable(in, (long) rank * Integer.BYTES);
             int[] shape = new int[rank];
@@ -228,8 +250,12 @@ final class TgswModelReader {
     // Primitives
     // ------------------------------------------------------------------
 
-    /** Reads a length-prefixed UTF-8 string, the counterpart of the writer's {@code writeString}. */
-    private static String readString(DataInputStream in) throws IOException, InvalidWeightFileException {
+    /**
+     * Reads a length-prefixed UTF-8 string, the counterpart of the writer's
+     * {@code writeString}.
+     */
+    private static String readString(DataInputStream in)
+            throws IOException, InvalidWeightFileException {
         int length = in.readInt();
         if (length < 0) {
             throw new InvalidWeightFileException("Invalid string length " + length);
@@ -260,10 +286,10 @@ final class TgswModelReader {
         private final String architecture;
         private final int vocabSize;
         private final int contextLength;
-        private final int dModel;
-        private final int nLayers;
-        private final int nHeads;
-        private final int dFf;
+        private final int modelDim;
+        private final int numLayers;
+        private final int numHeads;
+        private final int feedForwardDim;
         private final OptionalDouble learningRate;
         private final OptionalInt trainSteps;
         private final OptionalDouble finalLoss;
@@ -273,16 +299,22 @@ final class TgswModelReader {
             architecture = (String) required(config, KEY_ARCHITECTURE, String.class);
             vocabSize = requiredInt(config, KEY_VOCAB_SIZE);
             contextLength = requiredInt(config, KEY_CONTEXT_LENGTH);
-            dModel = requiredInt(config, KEY_D_MODEL);
-            nLayers = requiredInt(config, KEY_N_LAYERS);
-            nHeads = requiredInt(config, KEY_N_HEADS);
-            dFf = requiredInt(config, KEY_D_FF);
+            modelDim = requiredInt(config, KEY_D_MODEL);
+            numLayers = requiredInt(config, KEY_N_LAYERS);
+            numHeads = requiredInt(config, KEY_N_HEADS);
+            feedForwardDim = requiredInt(config, KEY_D_FF);
             Object lr = config.get(KEY_LEARNING_RATE);
-            learningRate = lr instanceof Float ? OptionalDouble.of((Float) lr) : OptionalDouble.empty();
+            learningRate = lr instanceof Float
+                    ? OptionalDouble.of((Float) lr)
+                    : OptionalDouble.empty();
             Object steps = config.get(KEY_TRAIN_STEPS);
-            trainSteps = steps instanceof Integer ? OptionalInt.of((Integer) steps) : OptionalInt.empty();
+            trainSteps = steps instanceof Integer
+                    ? OptionalInt.of((Integer) steps)
+                    : OptionalInt.empty();
             Object loss = config.get(KEY_FINAL_LOSS);
-            finalLoss = loss instanceof Float ? OptionalDouble.of((Float) loss) : OptionalDouble.empty();
+            finalLoss = loss instanceof Float
+                    ? OptionalDouble.of((Float) loss)
+                    : OptionalDouble.empty();
             Object corpus = config.get(KEY_CORPUS_NAME);
             corpusName = corpus instanceof String ? Optional.of((String) corpus) : Optional.empty();
         }
@@ -309,16 +341,59 @@ final class TgswModelReader {
             return value;
         }
 
-        @Override public String getArchitecture() { return architecture; }
-        @Override public int getVocabSize() { return vocabSize; }
-        @Override public int getContextLength() { return contextLength; }
-        @Override public int getDModel() { return dModel; }
-        @Override public int getNLayers() { return nLayers; }
-        @Override public int getNHeads() { return nHeads; }
-        @Override public int getDFf() { return dFf; }
-        @Override public OptionalDouble getLearningRate() { return learningRate; }
-        @Override public OptionalInt getTrainSteps() { return trainSteps; }
-        @Override public OptionalDouble getFinalLoss() { return finalLoss; }
-        @Override public Optional<String> getCorpusName() { return corpusName; }
+        @Override
+        public String getArchitecture() {
+            return architecture;
+        }
+
+        @Override
+        public int getVocabSize() {
+            return vocabSize;
+        }
+
+        @Override
+        public int getContextLength() {
+            return contextLength;
+        }
+
+        @Override
+        public int getModelDim() {
+            return modelDim;
+        }
+
+        @Override
+        public int getNumLayers() {
+            return numLayers;
+        }
+
+        @Override
+        public int getNumHeads() {
+            return numHeads;
+        }
+
+        @Override
+        public int getFeedForwardDim() {
+            return feedForwardDim;
+        }
+
+        @Override
+        public OptionalDouble getLearningRate() {
+            return learningRate;
+        }
+
+        @Override
+        public OptionalInt getTrainSteps() {
+            return trainSteps;
+        }
+
+        @Override
+        public OptionalDouble getFinalLoss() {
+            return finalLoss;
+        }
+
+        @Override
+        public Optional<String> getCorpusName() {
+            return corpusName;
+        }
     }
 }

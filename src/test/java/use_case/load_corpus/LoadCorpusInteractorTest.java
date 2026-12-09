@@ -1,16 +1,16 @@
 package use_case.load_corpus;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import data_access.InMemoryCorpusStore;
 import entities.Corpus;
-import org.junit.jupiter.api.Test;
-
 import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
+import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
+/** Tests for {@link LoadCorpusInteractor}. */
 public class LoadCorpusInteractorTest {
     private final Path firstFile = Paths.get("first.txt");
     private final Path secondFile = Paths.get("second.txt");
@@ -19,13 +19,14 @@ public class LoadCorpusInteractorTest {
 
     private final InMemoryCorpusStore store = new InMemoryCorpusStore();
     private final FakePresenter presenter = new FakePresenter();
-    private final LoadCorpusInteractor interactor = new LoadCorpusInteractor(new FakeReader(), store, presenter, 20);
+    private final LoadCorpusInteractor interactor = new LoadCorpusInteractor(new FakeReader(),
+            store, presenter, 20);
 
     /**
      * Checks that two files can meet the minimum length together.
      */
     @Test
-    void savesCorpusWhenCombinedTextIsLongEnough(){
+    void savesCorpusWhenCombinedTextIsLongEnough() {
         interactor.execute(new LoadCorpusInputData(List.of(firstFile, secondFile)));
 
         assertEquals("First corpus\nSecond corpus", store.getCorpus().getFullText());
@@ -37,17 +38,18 @@ public class LoadCorpusInteractorTest {
      * Checks that a short file is rejected when the corpus is empty.
      */
     @Test
-    void rejectsShortFileCorpusIsEmpty(){
+    void rejectsShortFileCorpusIsEmpty() {
         Corpus previousCorpus = store.getCorpus();
 
         interactor.execute(new LoadCorpusInputData(List.of(shortFile)));
 
         assertEquals(previousCorpus, store.getCorpus());
-        assertEquals("The corpus must contain nonblank text and be at least 20 characters long.", presenter.error);
+        assertEquals("The corpus must contain nonblank text and be at least 20 characters long.",
+                presenter.error);
     }
 
     @Test
-    void addsShortFileWhenCombinedCorpusIsLongeNOUGH(){
+    void addsShortFileWhenCombinedCorpusIsLongEnough() {
         interactor.execute(new LoadCorpusInputData(List.of(firstFile, secondFile)));
         interactor.execute(new LoadCorpusInputData(List.of(shortFile)));
 
@@ -59,7 +61,7 @@ public class LoadCorpusInteractorTest {
      * Checks that a read error leaves the previous corpus in place.
      */
     @Test
-    void keepsPreviousCorpusWhenAFileCannotBeRead(){
+    void keepsPreviousCorpusWhenFileCannotBeRead() {
         interactor.execute(new LoadCorpusInputData(List.of(firstFile, secondFile)));
         Corpus previousCorpus = store.getCorpus();
 
@@ -73,7 +75,7 @@ public class LoadCorpusInteractorTest {
      * Checks that a removed file stays in history and can be added back one.
      */
     @Test
-    void canRemoveAndReAddFileFromHistory(){
+    void canRemoveAndReAddFileFromHistory() {
         interactor.execute(new LoadCorpusInputData(List.of(firstFile, secondFile)));
 
         interactor.execute(new LoadCorpusInputData(0));
@@ -94,7 +96,7 @@ public class LoadCorpusInteractorTest {
      * Checks that selecting an already-active file leaves the corpus unchanged.
      */
     @Test
-    void reportDuplicateFileWithoutChangingCorpus(){
+    void reportDuplicateFileWithoutChangingCorpus() {
         interactor.execute(new LoadCorpusInputData(List.of(firstFile, secondFile)));
         Corpus previousCorpus = store.getCorpus();
 
@@ -104,20 +106,20 @@ public class LoadCorpusInteractorTest {
         assertEquals("Those files are already in the corpus", presenter.error);
     }
 
-    private class FakeReader implements CorpusFileReader{
+    private class FakeReader implements CorpusFileReader {
 
         @Override
         public String readFile(Path path) throws IOException {
             Path normalizedPath = path.toAbsolutePath().normalize();
-            if(normalizedPath.equals(firstFile.toAbsolutePath().normalize())){
+            if (normalizedPath.equals(firstFile.toAbsolutePath().normalize())) {
                 return "First corpus";
             }
 
-            if(normalizedPath.equals(secondFile.toAbsolutePath().normalize())){
+            if (normalizedPath.equals(secondFile.toAbsolutePath().normalize())) {
                 return "Second corpus";
             }
 
-            if(normalizedPath.equals(shortFile.toAbsolutePath().normalize())){
+            if (normalizedPath.equals(shortFile.toAbsolutePath().normalize())) {
                 return "Hi";
             }
 
@@ -125,17 +127,17 @@ public class LoadCorpusInteractorTest {
         }
     }
 
-    private static class FakePresenter implements LoadCorpusOutputBoundary{
+    private static class FakePresenter implements LoadCorpusOutputBoundary {
         private LoadCorpusOutputData outputData;
         private String error;
 
         @Override
-        public void prepareSuccessView(LoadCorpusOutputData outputData){
+        public void prepareSuccessView(LoadCorpusOutputData outputData) {
             this.outputData = outputData;
         }
 
         @Override
-        public void prepareFailView(String error){
+        public void prepareFailView(String error) {
             this.error = error;
         }
     }

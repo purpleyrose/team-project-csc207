@@ -54,7 +54,6 @@ public class TrainingState {
         return lossHistory;
     }
 
-
     /**
      * Returns the number of training steps completed so far.
      *
@@ -145,7 +144,6 @@ public class TrainingState {
         this.errorMessage = errorMessage;
     }
 
-
     /**
      * Add a new loss to the loss history.
      *
@@ -161,8 +159,4 @@ public class TrainingState {
     public void clearLossHistory() {
         this.lossHistory.clear();
     }
-
-
-
-
 }

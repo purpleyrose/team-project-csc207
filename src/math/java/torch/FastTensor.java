@@ -63,7 +63,9 @@ public class FastTensor extends NaiveTensor {
         checkMatmulShapes(a, b);
 
         float[] left = rawData();
-        float[] right = other instanceof NaiveTensor ? ((NaiveTensor) other).rawData() : other.toArray();
+        float[] right = other instanceof NaiveTensor
+                ? ((NaiveTensor) other).rawData()
+                : other.toArray();
         int rows = a[0];
         int inner = a[1];
         int cols = b[1];
@@ -79,7 +81,7 @@ public class FastTensor extends NaiveTensor {
                 }
             }
         }
-        return create(result, new int[]{rows, cols});
+        return create(result, new int[] {rows, cols});
     }
 
     /**
@@ -107,7 +109,7 @@ public class FastTensor extends NaiveTensor {
                 out[j * rows + i] = in[i * cols + j];
             }
         }
-        return create(out, new int[]{cols, rows});
+        return create(out, new int[] {cols, rows});
     }
 
     // ------------------------------------------------------------- element-wise

@@ -1,22 +1,24 @@
 package torch.optim;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import torch.FastTensorFactory;
 import torch.TensorFactory;
 import torch.autograd.Parameter;
 import torch.autograd.Variable;
 
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
-
 /** Tests for {@link AdamW} and {@link Parameter}. */
-class AdamWTest {
+class AdamwTest {
 
     private static final TensorFactory F = new FastTensorFactory();
 
     private static Parameter scalar(float v) {
-        return new Parameter(F.create(new float[]{v}, new int[]{1}));
+        return new Parameter(F.create(new float[] {v}, new int[] {1}));
     }
 
     @Test
@@ -32,11 +34,11 @@ class AdamWTest {
     }
 
     @Test
-    void minimisesAQuadratic() {
+    void minimisesQuadratic() {
         // (w - 3)^2 has its minimum at w = 3.
         Parameter w = scalar(0f);
         Optimizer opt = new AdamW(List.of(w), 0.1f, 0f);
-        Variable three = Variable.constant(F.create(new float[]{3f}, new int[]{1}));
+        Variable three = Variable.constant(F.create(new float[] {3f}, new int[] {1}));
         for (int i = 0; i < 500; i++) {
             opt.zeroGrad();
             w.get().sub(three).pow(2f).backward();
@@ -77,7 +79,8 @@ class AdamWTest {
         assertThrows(IllegalArgumentException.class, () -> new AdamW(ps, 0f, 0f));
         assertThrows(IllegalArgumentException.class, () -> new AdamW(ps, Float.NaN, 0f));
         assertThrows(IllegalArgumentException.class, () -> new AdamW(ps, 0.1f, -1f));
-        assertThrows(IllegalArgumentException.class, () -> new AdamW(ps, 0.1f, 0f, 1f, 0.9f, 1e-8f));
+        assertThrows(IllegalArgumentException.class,
+                () -> new AdamW(ps, 0.1f, 0f, 1f, 0.9f, 1e-8f));
         assertThrows(IllegalArgumentException.class, () -> new AdamW(ps, 0.1f, 0f, 0.9f, 0.9f, 0f));
     }
 
@@ -85,7 +88,7 @@ class AdamWTest {
     void parameterSetReplacesValueAndClearsGradient() {
         Parameter w = scalar(1f);
         w.get().mul(2f).backward();
-        w.set(F.create(new float[]{7f}, new int[]{1}));
+        w.set(F.create(new float[] {7f}, new int[] {1}));
         assertEquals(7f, w.value().toArray()[0]);
         assertNull(w.grad());
         assertThrows(IllegalArgumentException.class, () -> w.set(null));

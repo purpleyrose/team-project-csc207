@@ -6,12 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
-import java.util.Collections;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-
 import org.junit.jupiter.api.Test;
 
 /** Checks that the controller runs one request at a time off the calling thread. */
@@ -40,7 +39,7 @@ class SaveLoadModelControllerTest {
     }
 
     @Test
-    void savesOnABackgroundThread() throws InterruptedException {
+    void savesOnBackgroundThread() throws InterruptedException {
         assertTrue(controller.save(path));
         controller.awaitCompletion();
 
@@ -51,7 +50,7 @@ class SaveLoadModelControllerTest {
     }
 
     @Test
-    void loadsOnABackgroundThread() throws InterruptedException {
+    void loadsOnBackgroundThread() throws InterruptedException {
         assertTrue(controller.load(path));
         controller.awaitCompletion();
 
@@ -60,7 +59,7 @@ class SaveLoadModelControllerTest {
     }
 
     @Test
-    void refusesANewRequestWhileOneIsRunning() throws InterruptedException {
+    void refusesNewRequestWhileOneIsRunning() throws InterruptedException {
         block = true;
         assertTrue(controller.save(path));
         while (calls.isEmpty()) {

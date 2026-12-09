@@ -1,8 +1,5 @@
 package data_access;
 
-import use_case.export_text.ExportDestination;
-import use_case.export_text.GeneratedTextWriter;
-
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -11,6 +8,8 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import use_case.export_text.ExportDestination;
+import use_case.export_text.GeneratedTextWriter;
 
 /**
  * Saves the displayed text in UTF-8. A new export opens its destination with
@@ -49,7 +48,8 @@ public final class LocalGeneratedTextWriter implements GeneratedTextWriter {
         Path temp = Files.createTempFile(target.getParent(), ".generated-text-", ".tmp");
         try {
             Files.writeString(temp, displayedText, StandardCharsets.UTF_8);
-            Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException | RuntimeException failure) {
             discardPartialFile(temp, failure);
             throw failure;

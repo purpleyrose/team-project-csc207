@@ -1,16 +1,21 @@
 package model;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
 import org.junit.jupiter.api.Test;
 import torch.FastTensorFactory;
 import torch.TensorFactory;
 import torch.autograd.Parameter;
 import torch.autograd.Variable;
-
-import java.util.List;
-import java.util.Map;
-import java.util.Random;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /** Unit tests for {@link Linear}. */
 class LinearTest {
@@ -41,15 +46,15 @@ class LinearTest {
 
     @Test
     void weightHasShapeInFeaturesByOutFeatures() {
-        assertArrayEquals(new int[]{2, 3}, weight(layer(true)).value().shape());
+        assertArrayEquals(new int[] {2, 3}, weight(layer(true)).value().shape());
     }
 
     @Test
     void biasHasShapeOutFeaturesAndStartsAtZero() {
         Parameter b = bias(layer(true));
 
-        assertArrayEquals(new int[]{3}, b.value().shape());
-        assertArrayEquals(new float[]{0, 0, 0}, b.value().toArray(), 0f);
+        assertArrayEquals(new int[] {3}, b.value().shape());
+        assertArrayEquals(new float[] {0, 0, 0}, b.value().toArray(), 0f);
     }
 
     @Test
@@ -74,10 +79,14 @@ class LinearTest {
         float[] w = weight(new Linear("fc", 100, 100, false, new Random(123))).value().toArray();
 
         double mean = 0;
-        for (float v : w) mean += v;
+        for (float v : w) {
+            mean += v;
+        }
         mean /= w.length;
         double var = 0;
-        for (float v : w) var += (v - mean) * (v - mean);
+        for (float v : w) {
+            var += (v - mean) * (v - mean);
+        }
         double std = Math.sqrt(var / w.length);
 
         assertEquals(0.0, mean, 0.002);
@@ -91,59 +100,59 @@ class LinearTest {
     // ---------------------------------------------------------------------
 
     @Test
-    void forwardComputesXTimesWeightPlusBias() {
+    void forwardComputesInputTimesWeightPlusBias() {
         Linear l = layer(true);
-        weight(l).set(F.create(new float[]{1, 2, 3, 4, 5, 6}, new int[]{2, 3}));
-        bias(l).set(F.create(new float[]{10, 20, 30}, new int[]{3}));
+        weight(l).set(F.create(new float[] {1, 2, 3, 4, 5, 6}, new int[] {2, 3}));
+        bias(l).set(F.create(new float[] {10, 20, 30}, new int[] {3}));
 
         // [1, 1] @ W = [5, 7, 9]; [2, 0] @ W = [2, 4, 6]; then + bias
-        Variable y = l.forward(input(new float[]{1, 1, 2, 0}, 2, 2));
+        Variable y = l.forward(input(new float[] {1, 1, 2, 0}, 2, 2));
 
-        assertArrayEquals(new int[]{2, 3}, y.shape());
-        assertArrayEquals(new float[]{15, 27, 39, 12, 24, 36}, y.data().toArray(), EPS);
+        assertArrayEquals(new int[] {2, 3}, y.shape());
+        assertArrayEquals(new float[] {15, 27, 39, 12, 24, 36}, y.data().toArray(), EPS);
     }
 
     @Test
     void forwardWithoutBiasIsJustTheMatmul() {
         Linear l = layer(false);
-        weight(l).set(F.create(new float[]{1, 2, 3, 4, 5, 6}, new int[]{2, 3}));
+        weight(l).set(F.create(new float[] {1, 2, 3, 4, 5, 6}, new int[] {2, 3}));
 
-        Variable y = l.forward(input(new float[]{1, 1, 2, 0}, 2, 2));
+        Variable y = l.forward(input(new float[] {1, 1, 2, 0}, 2, 2));
 
-        assertArrayEquals(new float[]{5, 7, 9, 2, 4, 6}, y.data().toArray(), EPS);
+        assertArrayEquals(new float[] {5, 7, 9, 2, 4, 6}, y.data().toArray(), EPS);
     }
 
     @Test
     void freshLayerWithZeroInputOutputsZeros() {
         Variable y = layer(true).forward(input(new float[8], 4, 2));
 
-        assertArrayEquals(new int[]{4, 3}, y.shape());
+        assertArrayEquals(new int[] {4, 3}, y.shape());
         assertArrayEquals(new float[12], y.data().toArray(), 0f);
     }
 
     @Test
-    void forwardWorksForABatchOfOne() {
+    void forwardWorksForBatchOfOne() {
         Linear l = layer(true);
-        weight(l).set(F.create(new float[]{1, 0, -1, 0, 1, 2}, new int[]{2, 3}));
+        weight(l).set(F.create(new float[] {1, 0, -1, 0, 1, 2}, new int[] {2, 3}));
 
-        Variable y = l.forward(input(new float[]{3, 4}, 1, 2));
+        Variable y = l.forward(input(new float[] {3, 4}, 1, 2));
 
-        assertArrayEquals(new int[]{1, 3}, y.shape());
-        assertArrayEquals(new float[]{3, 4, 5}, y.data().toArray(), EPS);
+        assertArrayEquals(new int[] {1, 3}, y.shape());
+        assertArrayEquals(new float[] {3, 4, 5}, y.data().toArray(), EPS);
     }
 
     @Test
     void forwardUsesTheCurrentParameterValueAfterSet() {
         Linear l = layer(false);
-        Variable x = input(new float[]{1, 1}, 1, 2);
-        weight(l).set(F.create(new float[]{1, 1, 1, 1, 1, 1}, new int[]{2, 3}));
+        Variable x = input(new float[] {1, 1}, 1, 2);
+        weight(l).set(F.create(new float[] {1, 1, 1, 1, 1, 1}, new int[] {2, 3}));
         float[] before = l.forward(x).data().toArray();
 
-        weight(l).set(F.create(new float[]{2, 2, 2, 2, 2, 2}, new int[]{2, 3}));
+        weight(l).set(F.create(new float[] {2, 2, 2, 2, 2, 2}, new int[] {2, 3}));
         float[] after = l.forward(x).data().toArray();
 
-        assertArrayEquals(new float[]{2, 2, 2}, before, EPS);
-        assertArrayEquals(new float[]{4, 4, 4}, after, EPS);
+        assertArrayEquals(new float[] {2, 2, 2}, before, EPS);
+        assertArrayEquals(new float[] {4, 4, 4}, after, EPS);
     }
 
     @Test
@@ -161,21 +170,21 @@ class LinearTest {
     void backwardGivesExpectedWeightAndBiasGradients() {
         Linear l = layer(true);
         // Input rows [1, 2] and [3, 4]; loss = sum of all outputs.
-        l.forward(input(new float[]{1, 2, 3, 4}, 2, 2)).sumAll().backward();
+        l.forward(input(new float[] {1, 2, 3, 4}, 2, 2)).sumAll().backward();
 
         // dLoss/dW = x^T @ ones(2, 3): row 0 = 1 + 3 = 4, row 1 = 2 + 4 = 6.
-        assertArrayEquals(new float[]{4, 4, 4, 6, 6, 6}, weight(l).grad().toArray(), EPS);
+        assertArrayEquals(new float[] {4, 4, 4, 6, 6, 6}, weight(l).grad().toArray(), EPS);
         // dLoss/db = column sums of ones(2, 3) = batch size.
-        assertArrayEquals(new int[]{3}, bias(l).grad().shape());
-        assertArrayEquals(new float[]{2, 2, 2}, bias(l).grad().toArray(), EPS);
+        assertArrayEquals(new int[] {3}, bias(l).grad().shape());
+        assertArrayEquals(new float[] {2, 2, 2}, bias(l).grad().toArray(), EPS);
     }
 
     @Test
     void backwardWithoutBiasStillGivesWeightGradient() {
         Linear l = layer(false);
-        l.forward(input(new float[]{1, 2, 3, 4}, 2, 2)).sumAll().backward();
+        l.forward(input(new float[] {1, 2, 3, 4}, 2, 2)).sumAll().backward();
 
-        assertArrayEquals(new float[]{4, 4, 4, 6, 6, 6}, weight(l).grad().toArray(), EPS);
+        assertArrayEquals(new float[] {4, 4, 4, 6, 6, 6}, weight(l).grad().toArray(), EPS);
     }
 
     // ---------------------------------------------------------------------

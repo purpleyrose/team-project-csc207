@@ -1,10 +1,9 @@
 package torch.autograd;
 
+import java.util.Arrays;
 import torch.FastTensorFactory;
 import torch.Tensor;
 import torch.TensorFactory;
-
-import java.util.Arrays;
 
 /** Tensor helpers that the {@link Tensor} interface does not provide. */
 final class Tensors {
@@ -40,8 +39,9 @@ final class Tensors {
             }
             for (int i = 0; i < s.length; i++) {
                 if (i != dim && s[i] != first[i]) {
-                    throw new IllegalArgumentException("Cannot concat shapes " + Arrays.toString(first)
-                            + " and " + Arrays.toString(s) + " along dimension " + dim + ".");
+                    throw new IllegalArgumentException("Cannot concat shapes "
+                            + Arrays.toString(first) + " and " + Arrays.toString(s)
+                            + " along dimension " + dim + ".");
                 }
             }
             total += s[dim];

@@ -7,16 +7,13 @@ import static view.GenerateTextTestControls.findControl;
 import static view.GenerateTextTestControls.onEdt;
 import static view.GenerateTextTestControls.requireControl;
 
+import app.AppBuilder;
 import java.awt.GraphicsEnvironment;
-
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JToggleButton;
 import javax.swing.SwingUtilities;
-
 import org.junit.jupiter.api.Test;
-
-import app.AppBuilder;
 
 /** Checks where {@link AppBuilder} puts the Save Model and Load Model buttons. */
 class SaveLoadModelAppTest {
@@ -44,18 +41,21 @@ class SaveLoadModelAppTest {
     @Test
     void theButtonsAreOnlyAddedWhenRequested() throws Exception {
         assumeFalse(GraphicsEnvironment.isHeadless(), "Requires a Swing display");
-        JFrame frame = onEdt(() -> new AppBuilder().addTrainingView().addGenerateTextView().build());
+        JFrame frame = onEdt(() -> new AppBuilder().addTrainingView().addGenerateTextView()
+                .build());
         try {
-            SwingUtilities.invokeAndWait(() -> assertNull(findControl(frame, JButton.class, "Load Model")));
+            SwingUtilities.invokeAndWait(
+                    () -> assertNull(findControl(frame, JButton.class, "Load Model")));
         } finally {
             SwingUtilities.invokeAndWait(frame::dispose);
         }
     }
 
     @Test
-    void theButtonsWorkWithASingleScreen() throws Exception {
+    void theButtonsWorkWithSingleScreen() throws Exception {
         assumeFalse(GraphicsEnvironment.isHeadless(), "Requires a Swing display");
-        JFrame frame = onEdt(() -> new AppBuilder().addTrainingView().addSaveLoadModelUseCase().build());
+        JFrame frame = onEdt(() -> new AppBuilder().addTrainingView().addSaveLoadModelUseCase()
+                .build());
         try {
             SwingUtilities.invokeAndWait(() -> {
                 assertNull(findControl(frame, JToggleButton.class, "Generate"));

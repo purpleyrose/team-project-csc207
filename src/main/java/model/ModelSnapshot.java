@@ -1,10 +1,9 @@
 package model;
 
-import torch.Tensor;
-
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import torch.Tensor;
 
 /**
  * A saved copy of a model's weights at one moment of training: the memento in the

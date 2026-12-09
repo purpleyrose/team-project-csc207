@@ -30,7 +30,8 @@ public class GenerateTextController {
      * @param prompt      the prompt as entered, including spaces and line breaks
      * @param maxTokens   the maximum number of new tokens to generate
      * @param temperature the sampling temperature
-     * @return {@code true} if a worker started, or {@code false} if the previous worker is still alive
+     * @return {@code true} if a worker started, or {@code false} if the previous worker is still
+     *     alive
      */
     public synchronized boolean execute(String prompt, int maxTokens, float temperature) {
         if (generationThread != null && generationThread.isAlive()) {

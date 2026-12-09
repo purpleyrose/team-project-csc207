@@ -3,14 +3,12 @@ package use_case.save_load_model;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+import entities.Model;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-
 import org.junit.jupiter.api.Test;
-
-import entities.Model;
 import use_case.save_load_model.SaveLoadFakes.FakeActiveModel;
 import use_case.save_load_model.SaveLoadFakes.FakeModel;
 import use_case.save_load_model.SaveLoadFakes.FakeWeights;
@@ -51,7 +49,7 @@ class SaveModelInteractorTest {
     }
 
     @Test
-    void asksForAModelWhenNoneIsActiveAndWritesNothing() {
+    void asksForModelWhenNoneIsActiveAndWritesNothing() {
         save.execute(new SaveModelInputData(path));
 
         assertEquals(List.of(), weights.calls);
@@ -59,7 +57,7 @@ class SaveModelInteractorTest {
     }
 
     @Test
-    void reportsAWriteFailureAndCanRetry() {
+    void reportsWriteFailureAndCanRetry() {
         activeModel.model = new FakeModel("bigram", 65, 1);
         weights.behaviour = (written, saved) -> {
             if (events.isEmpty()) {
@@ -71,7 +69,8 @@ class SaveModelInteractorTest {
         save.execute(new SaveModelInputData(path));
         save.execute(new SaveModelInputData(path));
 
-        assertEquals(List.of("Could not save hamlet.tgsw.\nDisk full", "saved hamlet.tgsw"), events);
+        assertEquals(List.of("Could not save hamlet.tgsw.\nDisk full", "saved hamlet.tgsw"),
+                events);
     }
 
     @Test
@@ -83,7 +82,8 @@ class SaveModelInteractorTest {
 
         save.execute(new SaveModelInputData(path));
 
-        assertEquals(List.of("Could not save hamlet.tgsw.\nTokenizer size 64 does not match vocab_size 65"),
+        assertEquals(List.of("Could not save hamlet.tgsw.\n"
+                + "Tokenizer size 64 does not match vocab_size 65"),
                 events);
     }
 

@@ -5,20 +5,6 @@ import interface_adapter.generate_text.GenerateTextController;
 import interface_adapter.generate_text.GenerateTextState;
 import interface_adapter.generate_text.GenerateTextStatus;
 import interface_adapter.generate_text.GenerateTextViewModel;
-import use_case.export_text.ExportDestination;
-
-import javax.swing.BorderFactory;
-import javax.swing.JFileChooser;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTextArea;
-import javax.swing.JTextField;
-import javax.swing.SwingUtilities;
-import javax.swing.Timer;
-import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -34,6 +20,19 @@ import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Locale;
+import javax.swing.BorderFactory;
+import javax.swing.JFileChooser;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+import javax.swing.Timer;
+import javax.swing.filechooser.FileNameExtensionFilter;
+import use_case.export_text.ExportDestination;
 
 /**
  * The Generate tab accepts a prompt, token limit and temperature. The write speed
@@ -156,7 +155,8 @@ public class GenerateTextView extends JPanel {
         renderStatus(latestStatus);
         showError(state.getErrorMessage());
         viewModel.addListener(this::stateChanged);
-        viewModel.addExportListener(failure -> SwingUtilities.invokeLater(() -> finishSave(failure)));
+        viewModel.addExportListener(failure ->
+                SwingUtilities.invokeLater(() -> finishSave(failure)));
 
         stopButton.addActionListener(e -> onStop());
     }
@@ -202,7 +202,10 @@ public class GenerateTextView extends JPanel {
         });
     }
 
-    /** Stops active generation or queued token display when the panel leaves the display hierarchy. */
+    /**
+     * Stops active generation or queued token display when the panel leaves the display
+     * hierarchy.
+     */
     @Override
     public void removeNotify() {
         if (latestStatus == GenerateTextStatus.RUNNING || !pendingTokens.isEmpty()) {
@@ -264,7 +267,8 @@ public class GenerateTextView extends JPanel {
     }
 
     /**
-     * Arranges the token limit, temperature, write speed and the Generate and Stop buttons below the prompt.
+     * Arranges the token limit, temperature, write speed and the Generate and Stop buttons below
+     * the prompt.
      *
      * @return the settings panel for the prompt card
      */
@@ -277,7 +281,8 @@ public class GenerateTextView extends JPanel {
         JPanel controls = new JPanel(new BorderLayout(0, 12));
         controls.setOpaque(false);
         controls.add(settings, BorderLayout.NORTH);
-        controls.add(labeledField("Write speed (tokens per second)", writeSpeedField), BorderLayout.CENTER);
+        controls.add(labeledField("Write speed (tokens per second)", writeSpeedField),
+                BorderLayout.CENTER);
         JPanel buttons = new JPanel(new GridLayout(1, 2, 12, 0));
         buttons.setOpaque(false);
         buttons.add(stopButton);
@@ -343,7 +348,8 @@ public class GenerateTextView extends JPanel {
             temperature = parseTemperature();
             writeSpeed = parseInt(writeSpeedField, "Write speed");
             if (writeSpeed < 1) {
-                throw new IllegalArgumentException("Write speed must be at least 1 token per second.");
+                throw new IllegalArgumentException(
+                        "Write speed must be at least 1 token per second.");
             }
         } catch (IllegalArgumentException error) {
             showError(error.getMessage());
@@ -393,7 +399,7 @@ public class GenerateTextView extends JPanel {
      * a destination, submits that snapshot to the export controller.
      */
     private void onSaveOutput() {
-        String displayedText = outputArea.getText();
+        final String displayedText = outputArea.getText();
         ExportDestination destination = chooseOutputFile();
         if (destination == null) {
             return;
@@ -411,7 +417,7 @@ public class GenerateTextView extends JPanel {
      * @param failure the message to display, or {@code null} when the write succeeded
      */
     private void finishSave(String failure) {
-        JFrame window = closeAfterSave;
+        final JFrame window = closeAfterSave;
         closeAfterSave = null;
         savingOutput = false;
         updateButtons();

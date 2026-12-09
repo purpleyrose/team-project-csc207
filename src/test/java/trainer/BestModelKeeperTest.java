@@ -1,14 +1,14 @@
 package trainer;
 
-import entities.CharTokenizer;
-import model.BasicModelConfig;
-import model.TransformerModel;
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import entities.CharTokenizer;
+import model.BasicModelConfig;
+import model.TransformerModel;
+import org.junit.jupiter.api.Test;
 
 /** Tests for {@link BestModelKeeper}. */
 class BestModelKeeperTest {
@@ -60,7 +60,7 @@ class BestModelKeeperTest {
 
     /** A falling loss saves each step as the new best. */
     @Test
-    void aFallingLossSavesEachStep() {
+    void fallingLossSavesEachStep() {
         BestModelKeeper keeper = new BestModelKeeper();
         TransformerModel model = weights(1);
 
@@ -75,7 +75,7 @@ class BestModelKeeperTest {
     void restoresTheBestWeightsWhenLaterStepsAreWorse() {
         BestModelKeeper keeper = new BestModelKeeper();
         TransformerModel model = weights(1);
-        float[] best = scores(model);
+        final float[] best = scores(model);
 
         keeper.record(model, 1, 1.0f);
         becomes(model, 2);
@@ -106,7 +106,7 @@ class BestModelKeeperTest {
      * the real trend, so the latest weights are kept.
      */
     @Test
-    void aLuckyBatchEarlyOnIsNotTheBest() {
+    void luckyBatchEarlyOnIsNotTheBest() {
         BestModelKeeper keeper = new BestModelKeeper();
         TransformerModel model = weights(1);
         float[] losses = {3.0f, 0.5f, 2.5f, 2.4f, 2.3f, 2.2f, 2.1f, 2.0f, 1.9f, 1.8f};
@@ -122,10 +122,10 @@ class BestModelKeeperTest {
 
     /** A step whose loss is NaN never replaces the best weights, so a diverged run is undone. */
     @Test
-    void aNanLossIsNeverTheBest() {
+    void nanLossIsNeverTheBest() {
         BestModelKeeper keeper = new BestModelKeeper();
         TransformerModel model = weights(1);
-        float[] best = scores(model);
+        final float[] best = scores(model);
         keeper.record(model, 1, 1.0f);
 
         becomes(model, 2);

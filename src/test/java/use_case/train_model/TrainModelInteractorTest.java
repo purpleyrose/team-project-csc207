@@ -1,14 +1,18 @@
 package use_case.train_model;
 
-import entities.Corpus;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import entities.Corpus;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * Unit tests for {@link TrainModelInteractor}.
@@ -32,7 +36,7 @@ class TrainModelInteractorTest {
     @Test
     void corpusTooSmallPreparesFailureViewAndDoesNotTrain() {
         StubCorpus corpus = new StubCorpus(false);
-        FakeTrainer trainer = new FakeTrainer(new float[]{1.0f}, 0.5f);
+        FakeTrainer trainer = new FakeTrainer(new float[] {1.0f}, 0.5f);
         TrainModelInteractor interactor =
                 new TrainModelInteractor(() -> corpus, presenter, trainer);
 
@@ -99,7 +103,7 @@ class TrainModelInteractorTest {
     @Test
     void uninterruptedRunNeverPreparesStoppedView() {
         StubCorpus corpus = new StubCorpus(true);
-        FakeTrainer trainer = new FakeTrainer(new float[]{3.0f, 2.0f}, 2.0f);
+        FakeTrainer trainer = new FakeTrainer(new float[] {3.0f, 2.0f}, 2.0f);
         TrainModelInteractor interactor =
                 new TrainModelInteractor(() -> corpus, presenter, trainer);
 
@@ -146,7 +150,7 @@ class TrainModelInteractorTest {
     @Test
     void progressViewsArePreparedBeforeSuccessView() {
         StubCorpus corpus = new StubCorpus(true);
-        FakeTrainer trainer = new FakeTrainer(new float[]{3.0f, 2.0f}, 2.0f);
+        FakeTrainer trainer = new FakeTrainer(new float[] {3.0f, 2.0f}, 2.0f);
         TrainModelInteractor interactor =
                 new TrainModelInteractor(() -> corpus, presenter, trainer);
 
@@ -182,7 +186,7 @@ class TrainModelInteractorTest {
     private void assertRejected(TrainModelInputData input, String expectedMessage) {
         int[] getCorpusCalls = {0};
         StubCorpus corpus = new StubCorpus(true);
-        FakeTrainer trainer = new FakeTrainer(new float[]{1.0f}, 0.5f);
+        FakeTrainer trainer = new FakeTrainer(new float[] {1.0f}, 0.5f);
         TrainModelInteractor interactor = new TrainModelInteractor(() -> {
             getCorpusCalls[0]++;
             return corpus;
@@ -311,7 +315,7 @@ class TrainModelInteractorTest {
     }
 
     @Test
-    void validateRejectsZeroHeadsWithAFailureViewInsteadOfCrashing() {
+    void validateRejectsZeroHeadsWithFailureViewInsteadOfCrashing() {
         // Regression: zero heads used to reach embeddingSize % 0 and throw ArithmeticException.
         assertDoesNotThrow(() ->
                 assertRejected(new TrainModelInputData(2, 0, 64, 32, 8, 3, 42, 0.001f),
@@ -384,7 +388,8 @@ class TrainModelInteractorTest {
         }
 
         @Override
-        public float train(Corpus corpus, TrainModelInputData inputData, TrainingListener listener) {
+        public float train(Corpus corpus, TrainModelInputData inputData,
+                TrainingListener listener) {
             callCount++;
             receivedCorpus = corpus;
             receivedInputData = inputData;

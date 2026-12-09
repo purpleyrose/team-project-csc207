@@ -1,18 +1,18 @@
 package view;
 
-import javax.swing.JLabel;
-import javax.swing.JTextArea;
-import javax.swing.JTextField;
-import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Container;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.FutureTask;
+import javax.swing.JLabel;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 
 /** Swing lookups shared by the Generate panel and application tests. */
 final class GenerateTextTestControls {
-    private GenerateTextTestControls() { }
+    private GenerateTextTestControls() {}
 
     static JLabel requireLabel(Container parent, String caption) {
         return requireControl(parent, JLabel.class, caption);
@@ -38,7 +38,8 @@ final class GenerateTextTestControls {
     /** Searches the component tree by the accessible name used by Swing. */
     static <T extends Component> T findControl(Container parent, Class<T> type, String name) {
         for (Component child : parent.getComponents()) {
-            if (type.isInstance(child) && name.equals(child.getAccessibleContext().getAccessibleName())) {
+            if (type.isInstance(child)
+                    && name.equals(child.getAccessibleContext().getAccessibleName())) {
                 return type.cast(child);
             }
             if (child instanceof Container) {
@@ -59,7 +60,8 @@ final class GenerateTextTestControls {
     }
 
     /** Captures the text at the moment the visible status changes. */
-    static CompletableFuture<String> textAtStatus(JLabel status, String expected, JTextArea output) {
+    static CompletableFuture<String> textAtStatus(JLabel status, String expected,
+            JTextArea output) {
         CompletableFuture<String> result = new CompletableFuture<>();
         status.addPropertyChangeListener("text", event -> {
             if (expected.equals(event.getNewValue())) {

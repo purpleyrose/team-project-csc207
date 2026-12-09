@@ -1,16 +1,22 @@
 package use_case.gutenberg_import;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
 import data_access.InMemoryCorpusStore;
 import entities.Corpus;
 import entities.CorpusSource;
 import entities.GutenbergBook;
 import entities.SourceType;
-import org.junit.jupiter.api.Test;
-
 import java.util.List;
 import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 class ImportInteractorTest {
     private static final GutenbergBook HAMLET = new GutenbergBook(900001, "Hamlet",
@@ -84,7 +90,7 @@ class ImportInteractorTest {
     @Test
     void blankDownloadPreservesActiveCorpus() {
         InMemoryCorpusStore store = new InMemoryCorpusStore();
-        Corpus initial = store.getCorpus();
+        final Corpus initial = store.getCorpus();
         CapturingPresenter presenter = new CapturingPresenter();
         new ImportInteractor(book -> "  \n  ", store, presenter)
                 .execute(new ImportInputData(HAMLET));
@@ -130,7 +136,7 @@ class ImportInteractorTest {
         assertNotNull(presenter.success);
         assertEquals(1, store.getCorpus().getSources().size());
         assertEquals(1, downloadCount[0]);
-        Corpus afterFirstImport = store.getCorpus();
+        final Corpus afterFirstImport = store.getCorpus();
 
         interactor.execute(new ImportInputData(HAMLET));
         assertNotNull(presenter.failure);

@@ -11,6 +11,15 @@ public class SearchBookOutputData {
     private final List<String> authors;
     private final Map<String, String> formats;
 
+    /**
+     * Creates book metadata for the presenter.
+     *
+     * @param id the Gutenberg book ID
+     * @param title the book title
+     * @param authors the book's authors (copied)
+     * @param formats the available formats mapped to their URLs (copied)
+     * @throws NullPointerException if {@code title}, {@code authors} or {@code formats} is null
+     */
     public SearchBookOutputData(int id, String title,
                                 List<String> authors, Map<String, String> formats) {
         this.id = id;

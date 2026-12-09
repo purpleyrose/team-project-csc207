@@ -1,16 +1,16 @@
 package app;
 
+import java.util.List;
+import java.util.Optional;
+import javax.swing.JFrame;
+import javax.swing.SwingUtilities;
 import torch.NaiveTensor;
 import torch.Tensor;
 import use_case.generate_text.ModelGeneration;
 
-import javax.swing.JFrame;
-import javax.swing.SwingUtilities;
-import java.util.List;
-import java.util.Optional;
-
 /**
- * Starts Text Generation Studio with phrases from Hamlet's soliloquy (Act 3, Scene 1), one per token.
+ * Starts Text Generation Studio with phrases from Hamlet's soliloquy (Act 3, Scene 1), one per
+ * token.
  * Try the same prompt at temperatures 0.2 and 2.0 to compare how often each phrase appears.
  * A slow write speed makes it easy to check that Stop keeps the visible text
  * when the model has already produced the rest of the continuation.
@@ -47,7 +47,7 @@ public final class GenerateTextDemo {
                 " To die, to sleep,", " perchance to dream.",
                 " Ay, there’s the rub.", " What dreams may come.");
         private final Tensor scores = new NaiveTensor(
-                new float[]{1.5f, 1.2f, 0.9f, 0.6f, 0.3f, 0f}, new int[]{PHRASES.size()});
+                new float[] {1.5f, 1.2f, 0.9f, 0.6f, 0.3f, 0f}, new int[] {PHRASES.size()});
 
         @Override
         public int getContextLength() {
@@ -56,7 +56,7 @@ public final class GenerateTextDemo {
 
         @Override
         public int[] encode(String prompt) {
-            return new int[]{0};
+            return new int[] {0};
         }
 
         @Override

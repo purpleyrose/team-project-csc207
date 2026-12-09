@@ -1,7 +1,6 @@
 package use_case.gutenberg_search;
 
 import entities.GutenbergBook;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -11,6 +10,13 @@ public class SearchInteractor implements SearchInputBoundary {
     private final SearchDataAccessInterface searchDataAccessInterface;
     private final SearchOutputBoundary presenter;
 
+    /**
+     * Creates a search interactor.
+     *
+     * @param searchDataAccessInterface the catalogue to search
+     * @param presenter output boundary for search results and errors
+     * @throws NullPointerException if any argument is null
+     */
     public SearchInteractor(SearchDataAccessInterface searchDataAccessInterface,
                             SearchOutputBoundary presenter) {
         this.searchDataAccessInterface = Objects.requireNonNull(searchDataAccessInterface);
@@ -48,7 +54,8 @@ public class SearchInteractor implements SearchInputBoundary {
                         book.getId(), book.getTitle(),
                         book.getAuthors(), book.getFormats()));
             }
-            // Empty results are a valid successful search; the presenter decides how to display them.
+            // Empty results are a valid successful search; the presenter decides how to display
+            // them.
             presenter.prepareSuccessView(new SearchOutputData(books));
         } catch (SearchDataAccessException | IllegalArgumentException exception) {
             presenter.prepareFailView("Could not search Project Gutenberg: "

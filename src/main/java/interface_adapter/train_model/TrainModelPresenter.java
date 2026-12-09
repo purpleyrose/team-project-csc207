@@ -99,6 +99,4 @@ public class TrainModelPresenter implements TrainModelOutputBoundary {
         state.setStatus(TrainingStatus.STOPPED);
         trainingViewModel.fireStateChanged();
     }
-
-
 }

@@ -1,8 +1,21 @@
 package trainer;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import entities.CharTokenizer;
 import entities.Corpus;
 import entities.Model;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import model.BasicModelConfig;
 import model.BigramModel;
 import model.DefaultModelFactory;
@@ -12,20 +25,6 @@ import torch.autograd.Parameter;
 import torch.autograd.Variable;
 import torch.optim.AdamW;
 import use_case.train_model.TrainModelInputData;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Tests for {@link LanguageModelTrainer}. */
 class LanguageModelTrainerTest {
@@ -45,12 +44,12 @@ class LanguageModelTrainerTest {
     }
 
     @Test
-    void learnsAPerfectlyPredictableText() {
+    void learnsPerfectlyPredictableText() {
         // After "a" always comes "b", after "b" always "c", after "c" always "a".
         List<Float> losses = new ArrayList<>();
         Model[] trained = new Model[1];
-        float last = new LanguageModelTrainer(new DefaultModelFactory(), LanguageModelTrainer.BIGRAM,
-                m -> trained[0] = m)
+        float last = new LanguageModelTrainer(new DefaultModelFactory(),
+                LanguageModelTrainer.BIGRAM, m -> trained[0] = m)
                 .train(corpus("abc".repeat(50)), input(16, 200, 0.1f), (s, t, l) -> losses.add(l));
 
         assertEquals(200, losses.size());
@@ -58,7 +57,8 @@ class LanguageModelTrainerTest {
         assertTrue(last < 0.05f, "ends near zero, got " + last);
         BigramModel model = (BigramModel) trained[0];
         float[] afterA = model.nextTokenScores(0);
-        assertTrue(afterA[1] > afterA[0] && afterA[1] > afterA[2], "'b' is the best guess after 'a'");
+        assertTrue(afterA[1] > afterA[0] && afterA[1] > afterA[2],
+                "'b' is the best guess after 'a'");
     }
 
     @Test
@@ -74,7 +74,8 @@ class LanguageModelTrainerTest {
 
     @Test
     void contextLongerThanTheTextIsShortened() {
-        float loss = new LanguageModelTrainer(new DefaultModelFactory(), LanguageModelTrainer.BIGRAM)
+        float loss = new LanguageModelTrainer(new DefaultModelFactory(),
+                LanguageModelTrainer.BIGRAM)
                 .train(corpus("tiny"), input(256, 3, 0.01f), (s, t, l) -> { });
         assertTrue(Float.isFinite(loss));
     }
@@ -117,36 +118,41 @@ class LanguageModelTrainerTest {
      * loss can't go below about 0.35. The trained transformer gets well under that.
      */
     @Test
-    void transformerLearnsWhatABigramCannot() {
+    void transformerLearnsWhatBigramCannot() {
         Model[] trained = new Model[1];
-        float last = new LanguageModelTrainer(new DefaultModelFactory(), LanguageModelTrainer.TRANSFORMER,
-                m -> trained[0] = m)
+        float last = new LanguageModelTrainer(new DefaultModelFactory(),
+                LanguageModelTrainer.TRANSFORMER, m -> trained[0] = m)
                 .train(corpus("abcb".repeat(100)), smallTransformer(8, 300), (s, t, l) -> { });
 
         assertInstanceOf(TransformerModel.class, trained[0]);
         assertTrue(last < 0.2f, "should beat the bigram floor of about 0.35, got " + last);
     }
 
-    /** The transformer uses the form's layers, heads and embedding size, with a 4x feed-forward layer. */
+    /**
+     * The transformer uses the form's layers, heads and embedding size, with a 4x feed-forward
+     * layer.
+     */
     @Test
     void transformerUsesTheFormSettings() {
         Model[] trained = new Model[1];
-        new LanguageModelTrainer(new DefaultModelFactory(), LanguageModelTrainer.TRANSFORMER, m -> trained[0] = m)
+        new LanguageModelTrainer(new DefaultModelFactory(), LanguageModelTrainer.TRANSFORMER,
+                m -> trained[0] = m)
                 .train(corpus("hello world"), new TrainModelInputData(2, 4, 8, 4, 2, 1, 7, 1e-3f),
                         (s, t, l) -> { });
 
         assertEquals("transformer", trained[0].config().getArchitecture());
-        assertEquals(2, trained[0].config().getNLayers());
-        assertEquals(4, trained[0].config().getNHeads());
-        assertEquals(8, trained[0].config().getDModel());
-        assertEquals(32, trained[0].config().getDFf());
+        assertEquals(2, trained[0].config().getNumLayers());
+        assertEquals(4, trained[0].config().getNumHeads());
+        assertEquals(8, trained[0].config().getModelDim());
+        assertEquals(32, trained[0].config().getFeedForwardDim());
         assertEquals(4, trained[0].config().getContextLength());
     }
 
     /** A context longer than the text is shortened for the transformer too. */
     @Test
     void transformerContextLongerThanTheTextIsShortened() {
-        float loss = new LanguageModelTrainer(new DefaultModelFactory(), LanguageModelTrainer.TRANSFORMER)
+        float loss = new LanguageModelTrainer(new DefaultModelFactory(),
+                LanguageModelTrainer.TRANSFORMER)
                 .train(corpus("tiny"), smallTransformer(256, 2), (s, t, l) -> { });
 
         assertTrue(Float.isFinite(loss));
@@ -164,7 +170,7 @@ class LanguageModelTrainerTest {
 
     /** Two windows of four tokens over a, b and c. */
     private static final Batch TWO_WINDOWS =
-            new Batch(new int[]{0, 1, 2, 1, 2, 2, 0, 1}, new int[]{1, 2, 1, 0, 2, 0, 1, 1});
+            new Batch(new int[] {0, 1, 2, 1, 2, 2, 0, 1}, new int[] {1, 2, 1, 0, 2, 0, 1, 1});
 
     /**
      * A step's loss is the average of each window's own loss, so windows are run separately
@@ -173,8 +179,10 @@ class LanguageModelTrainerTest {
     @Test
     void stepLossIsTheAverageOfSeparateWindows() throws InterruptedException {
         TransformerModel model = stepModel();
-        float first = Variable.crossEntropy(model.forward(new int[]{0, 1, 2, 1}), new int[]{1, 2, 1, 0}).item();
-        float second = Variable.crossEntropy(model.forward(new int[]{2, 2, 0, 1}), new int[]{2, 0, 1, 1}).item();
+        float first = Variable.crossEntropy(model.forward(new int[] {0, 1, 2, 1}),
+                new int[] {1, 2, 1, 0}).item();
+        float second = Variable.crossEntropy(model.forward(new int[] {2, 2, 0, 1}),
+                new int[] {2, 0, 1, 1}).item();
         List<Parameter> parameters = model.trainableParameters();
 
         float loss = LanguageModelTrainer.trainingStep(model, parameters, TWO_WINDOWS, 4,
@@ -195,7 +203,8 @@ class LanguageModelTrainerTest {
         List<Parameter> parallelParameters = parallel.trainableParameters();
         ExecutorService pool = Executors.newFixedThreadPool(2);
         try {
-            float sequentialLoss = LanguageModelTrainer.trainingStep(sequential, sequentialParameters,
+            float sequentialLoss = LanguageModelTrainer.trainingStep(sequential,
+                    sequentialParameters,
                     TWO_WINDOWS, 4, new AdamW(sequentialParameters, 1e-2f, 0f), null);
             float parallelLoss = LanguageModelTrainer.trainingStep(parallel, parallelParameters,
                     TWO_WINDOWS, 4, new AdamW(parallelParameters, 1e-2f, 0f), pool);
@@ -220,7 +229,8 @@ class LanguageModelTrainerTest {
                 new AdamW(parameters, 1e-2f, 0f), null);
 
         for (Parameter parameter : parameters) {
-            assertSame(parameter.value(), parameter.get().data(), "the shared leaf is in use again");
+            assertSame(parameter.value(), parameter.get().data(),
+                    "the shared leaf is in use again");
         }
     }
 
@@ -232,8 +242,10 @@ class LanguageModelTrainerTest {
     @Test
     void returnsTheLossOfTheStepWhoseWeightsItKeeps() {
         List<Float> losses = new ArrayList<>();
-        float kept = new LanguageModelTrainer(new DefaultModelFactory(), LanguageModelTrainer.BIGRAM)
-                .train(corpus("abcab cbaacb ".repeat(20)), input(8, 60, 3f), (s, t, l) -> losses.add(l));
+        float kept = new LanguageModelTrainer(new DefaultModelFactory(),
+                LanguageModelTrainer.BIGRAM)
+                .train(corpus("abcab cbaacb ".repeat(20)), input(8, 60, 3f),
+                        (s, t, l) -> losses.add(l));
 
         // The same moving average BestModelKeeper uses.
         float smoothed = Float.NaN;
@@ -254,10 +266,11 @@ class LanguageModelTrainerTest {
 
     /** A stopped run also gets its best weights back before the model is handed over. */
     @Test
-    void aStoppedRunStillReturnsItsBestStep() {
+    void stoppedRunStillReturnsItsBestStep() {
         List<Float> losses = new ArrayList<>();
         try {
-            float kept = new LanguageModelTrainer(new DefaultModelFactory(), LanguageModelTrainer.BIGRAM)
+            float kept = new LanguageModelTrainer(new DefaultModelFactory(),
+                    LanguageModelTrainer.BIGRAM)
                     .train(corpus("abcabcabc"), input(4, 100, 0.01f), (s, t, l) -> {
                         losses.add(l);
                         if (s == 5) {
@@ -275,10 +288,12 @@ class LanguageModelTrainerTest {
     @Test
     void wholeRunIsTheSameWithAnyNumberOfThreads() {
         Corpus text = corpus("abcb".repeat(50));
-        float oneThread = new LanguageModelTrainer(new DefaultModelFactory(), LanguageModelTrainer.TRANSFORMER,
-                m -> { }, 1).train(text, smallTransformer(8, 20), (s, t, l) -> { });
-        float fourThreads = new LanguageModelTrainer(new DefaultModelFactory(), LanguageModelTrainer.TRANSFORMER,
-                m -> { }, 4).train(text, smallTransformer(8, 20), (s, t, l) -> { });
+        float oneThread = new LanguageModelTrainer(new DefaultModelFactory(),
+                LanguageModelTrainer.TRANSFORMER, m -> { }, 1)
+                .train(text, smallTransformer(8, 20), (s, t, l) -> { });
+        float fourThreads = new LanguageModelTrainer(new DefaultModelFactory(),
+                LanguageModelTrainer.TRANSFORMER, m -> { }, 4)
+                .train(text, smallTransformer(8, 20), (s, t, l) -> { });
 
         assertEquals(oneThread, fourThreads, 0f);
     }
@@ -287,7 +302,8 @@ class LanguageModelTrainerTest {
     @Test
     void rejectsZeroThreads() {
         assertThrows(IllegalArgumentException.class,
-                () -> new LanguageModelTrainer(new DefaultModelFactory(), LanguageModelTrainer.TRANSFORMER, m -> { }, 0));
+                () -> new LanguageModelTrainer(new DefaultModelFactory(),
+                        LanguageModelTrainer.TRANSFORMER, m -> { }, 0));
     }
 
     /** An architecture the trainer can't build is rejected straight away. */

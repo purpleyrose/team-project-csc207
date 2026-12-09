@@ -1,9 +1,8 @@
 package use_case.save_load_model;
 
+import entities.Model;
 import java.io.IOException;
 import java.util.Optional;
-
-import entities.Model;
 
 /** Writes the active model to the chosen file and reports the outcome to the presenter. */
 public final class SaveModelInteractor implements SaveModelInputBoundary {
@@ -25,7 +24,8 @@ public final class SaveModelInteractor implements SaveModelInputBoundary {
      * @param weights     the gateway that writes model files
      * @param presenter   the recipient of the result
      */
-    public SaveModelInteractor(ActiveModelAccess activeModel, ModelWeightsDataAccessInterface weights,
+    public SaveModelInteractor(ActiveModelAccess activeModel,
+                               ModelWeightsDataAccessInterface weights,
                                SaveModelOutputBoundary presenter) {
         this.activeModel = activeModel;
         this.weights = weights;
@@ -43,7 +43,8 @@ public final class SaveModelInteractor implements SaveModelInputBoundary {
         try {
             weights.save(request.path().toString(), model.get());
         } catch (IOException | RuntimeException error) {
-            presenter.prepareFailureView(FileNames.withDetail("Could not save " + fileName + ".", error));
+            presenter.prepareFailureView(
+                    FileNames.withDetail("Could not save " + fileName + ".", error));
             return;
         }
         presenter.prepareSuccessView(new SaveModelOutputData(fileName));

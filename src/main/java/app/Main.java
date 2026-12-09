@@ -1,9 +1,9 @@
 package app;
 
+import data_access.GutendexDownloadDataAccessObject;
+import data_access.GutendexSearchDataAccessObject;
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
-import data_access.GutendexSearchDataAccessObject;
-import data_access.GutendexDownloadDataAccessObject;
 
 /** Starts Text Generation Studio. */
 public final class Main {
@@ -25,10 +25,7 @@ public final class Main {
                     .addGenerateTextView()
                     .addGenerateTextUseCase()
                     .addLoadCorpus()
-                    .addGutenbergImport(
-                            new GutendexSearchDataAccessObject(),
-                            new GutendexDownloadDataAccessObject()
-                    )
+                    .addGutenbergImport()
                     .addExportTextUseCase()
                     .addSaveLoadModelUseCase()
                     .build();

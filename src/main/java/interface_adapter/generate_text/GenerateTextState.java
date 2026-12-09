@@ -65,7 +65,6 @@ public class GenerateTextState {
         status = GenerateTextStatus.DONE;
     }
 
-
     /**
      * Records a failure and preserves any text generated before it.
      *

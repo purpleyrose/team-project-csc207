@@ -1,18 +1,17 @@
 package model;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
 import entities.CharTokenizer;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import torch.Tensor;
 import torch.autograd.Variable;
 import torch.optim.AdamW;
 import torch.optim.Optimizer;
-
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /** Tests for {@link ModelSnapshot} and the snapshot methods of {@link TrainableModel}. */
 class ModelSnapshotTest {
@@ -29,7 +28,8 @@ class ModelSnapshotTest {
      * @return the model
      */
     private static TransformerModel model(long seed) {
-        return new TransformerModel(BasicModelConfig.transformer(3, 4, 8, 1, 2, 16), TOKENIZER, seed);
+        return new TransformerModel(BasicModelConfig.transformer(3, 4, 8, 1, 2, 16), TOKENIZER,
+                seed);
     }
 
     /**
@@ -47,7 +47,7 @@ class ModelSnapshotTest {
      *
      * @param model the model
      */
-    private static void trainALittle(TrainableModel model) {
+    private static void trainBriefly(TrainableModel model) {
         Optimizer optimizer = new AdamW(model.trainableParameters(), 5e-2f, 0f);
         int[] targets = {1, 2, 1, 0};
         for (int step = 0; step < 5; step++) {
@@ -65,8 +65,9 @@ class ModelSnapshotTest {
         float[] before = scores(model);
         ModelSnapshot snapshot = model.saveSnapshot();
 
-        trainALittle(model);
-        assertFalse(java.util.Arrays.equals(before, scores(model)), "training should change the weights");
+        trainBriefly(model);
+        assertFalse(java.util.Arrays.equals(before, scores(model)),
+                "training should change the weights");
 
         model.restoreSnapshot(snapshot);
         assertArrayEquals(before, scores(model), 0f);
@@ -79,7 +80,7 @@ class ModelSnapshotTest {
         ModelSnapshot snapshot = model.saveSnapshot();
         List<float[]> saved = snapshot.parameters().values().stream().map(Tensor::toArray).toList();
 
-        trainALittle(model);
+        trainBriefly(model);
 
         List<float[]> after = snapshot.parameters().values().stream().map(Tensor::toArray).toList();
         for (int i = 0; i < saved.size(); i++) {
@@ -89,14 +90,14 @@ class ModelSnapshotTest {
 
     /** A snapshot can be restored more than once. */
     @Test
-    void aSnapshotCanBeRestoredTwice() {
+    void snapshotCanBeRestoredTwice() {
         TransformerModel model = model(3);
-        float[] before = scores(model);
+        final float[] before = scores(model);
         ModelSnapshot snapshot = model.saveSnapshot();
 
-        trainALittle(model);
+        trainBriefly(model);
         model.restoreSnapshot(snapshot);
-        trainALittle(model);
+        trainBriefly(model);
         model.restoreSnapshot(snapshot);
 
         assertArrayEquals(before, scores(model), 0f);
@@ -122,13 +123,14 @@ class ModelSnapshotTest {
 
     /** A snapshot of a model with a different shape is rejected, and the model is unchanged. */
     @Test
-    void aSnapshotOfADifferentModelIsRejected() {
+    void snapshotOfDifferentModelIsRejected() {
         TransformerModel model = model(6);
         float[] before = scores(model);
         TransformerModel wider = new TransformerModel(
                 BasicModelConfig.transformer(3, 4, 16, 1, 2, 16), TOKENIZER, 6);
 
-        assertThrows(IllegalArgumentException.class, () -> model.restoreSnapshot(wider.saveSnapshot()));
+        assertThrows(IllegalArgumentException.class,
+                () -> model.restoreSnapshot(wider.saveSnapshot()));
         assertArrayEquals(before, scores(model), 0f);
     }
 
@@ -139,7 +141,7 @@ class ModelSnapshotTest {
         float[] before = model.nextTokenScores(0);
         ModelSnapshot snapshot = model.saveSnapshot();
 
-        trainALittle(model);
+        trainBriefly(model);
         model.restoreSnapshot(snapshot);
 
         assertArrayEquals(before, model.nextTokenScores(0), 0f);

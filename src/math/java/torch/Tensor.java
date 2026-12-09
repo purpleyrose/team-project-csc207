@@ -56,6 +56,14 @@ public interface Tensor {
     Tensor add(Tensor other);
 
     /**
+     * Adds a scalar to every element of this tensor.
+     *
+     * @param scalar the value to add
+     * @return a new tensor of the same shape holding {@code this + scalar}
+     */
+    Tensor add(float scalar);
+
+    /**
      * Subtracts another tensor from this one elementwise, with broadcasting.
      *
      * @param other the tensor to subtract
@@ -98,14 +106,6 @@ public interface Tensor {
      * @return a new tensor of the same shape holding {@code this / scalar}
      */
     Tensor div(float scalar);
-
-    /**
-     * Adds a scalar to every element of this tensor.
-     *
-     * @param scalar the value to add
-     * @return a new tensor of the same shape holding {@code this + scalar}
-     */
-    Tensor add(float scalar);
 
     /**
      * Applies the exponential function to every element.

@@ -1,9 +1,5 @@
 package torch.autograd;
 
-import torch.FastTensorFactory;
-import torch.Tensor;
-import torch.TensorFactory;
-
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -11,6 +7,9 @@ import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import torch.FastTensorFactory;
+import torch.Tensor;
+import torch.TensorFactory;
 
 /**
  * A tensor that remembers how it was computed, so gradients can flow back
@@ -140,7 +139,8 @@ public final class Variable {
      */
     public void backward() {
         if (data.toArray().length != 1) {
-            throw new IllegalStateException("backward() needs a one-element result such as a loss, got shape "
+            throw new IllegalStateException(
+                    "backward() needs a one-element result such as a loss, got shape "
                     + Arrays.toString(data.shape()) + ".");
         }
         if (!requiresGrad) {
@@ -167,13 +167,13 @@ public final class Variable {
      * Iterative, so deep graphs cannot overflow the stack.
      */
     private List<Variable> topologicalOrder() {
-        List<Variable> order = new ArrayList<>();
         Set<Variable> visited = new HashSet<>();
         Deque<Variable> stack = new ArrayDeque<>();
         Deque<Integer> nextParent = new ArrayDeque<>();
         stack.push(this);
         nextParent.push(0);
         visited.add(this);
+        List<Variable> order = new ArrayList<>();
         while (!stack.isEmpty()) {
             Variable v = stack.peek();
             int i = nextParent.pop();
@@ -268,6 +268,17 @@ public final class Variable {
     }
 
     /**
+     * Adds a constant to every element.
+     *
+     * @param scalar the constant
+     * @return {@code this + scalar}
+     */
+    public Variable add(float scalar) {
+        Variable out = result(data.add(scalar), this);
+        return out.onBackward(() -> this.accumulate(out.grad));
+    }
+
+    /**
      * Subtracts elementwise, with broadcasting.
      *
      * @param other the value to subtract
@@ -296,6 +307,17 @@ public final class Variable {
     }
 
     /**
+     * Multiplies every element by a constant.
+     *
+     * @param scalar the constant
+     * @return {@code this * scalar}
+     */
+    public Variable mul(float scalar) {
+        Variable out = result(data.mul(scalar), this);
+        return out.onBackward(() -> this.accumulate(out.grad.mul(scalar)));
+    }
+
+    /**
      * Divides elementwise, with broadcasting.
      *
      * @param other the divisor
@@ -308,28 +330,6 @@ public final class Variable {
             // d(a/b)/db = -a / b^2 = -out / b
             other.accumulate(out.grad.mul(out.data).div(other.data).mul(-1f));
         });
-    }
-
-    /**
-     * Multiplies every element by a constant.
-     *
-     * @param scalar the constant
-     * @return {@code this * scalar}
-     */
-    public Variable mul(float scalar) {
-        Variable out = result(data.mul(scalar), this);
-        return out.onBackward(() -> this.accumulate(out.grad.mul(scalar)));
-    }
-
-    /**
-     * Adds a constant to every element.
-     *
-     * @param scalar the constant
-     * @return {@code this + scalar}
-     */
-    public Variable add(float scalar) {
-        Variable out = result(data.add(scalar), this);
-        return out.onBackward(() -> this.accumulate(out.grad));
     }
 
     /**
@@ -473,7 +473,8 @@ public final class Variable {
      */
     public Variable slice(int dim, int start, int end) {
         Variable out = result(data.slice(dim, start, end), this);
-        return out.onBackward(() -> this.accumulate(placeSlice(out.grad, data.shape(), dim, start)));
+        return out.onBackward(() ->
+                this.accumulate(placeSlice(out.grad, data.shape(), dim, start)));
     }
 
     /**
@@ -499,7 +500,10 @@ public final class Variable {
         });
     }
 
-    /** Returns zeros of {@code shape} with {@code piece} written in along {@code dim}, starting at {@code start}. */
+    /**
+     * Returns zeros of {@code shape} with {@code piece} written in along {@code dim}, starting at
+     * {@code start}.
+     */
     private static Tensor placeSlice(Tensor piece, int[] shape, int dim, int start) {
         Tensor[] parts = new Tensor[3];
         int count = 0;
@@ -536,12 +540,13 @@ public final class Variable {
         float[] rows = new float[tokens.length * dim];
         for (int i = 0; i < tokens.length; i++) {
             if (tokens[i] < 0 || tokens[i] >= vocab) {
-                throw new IndexOutOfBoundsException("Token " + tokens[i] + " is outside a vocabulary of " + vocab + ".");
+                throw new IndexOutOfBoundsException("Token " + tokens[i]
+                        + " is outside a vocabulary of " + vocab + ".");
             }
             System.arraycopy(weights, tokens[i] * dim, rows, i * dim, dim);
         }
         int[] tokenIds = tokens.clone();
-        Variable out = result(FACTORY.create(rows, new int[]{tokens.length, dim}), table);
+        Variable out = result(FACTORY.create(rows, new int[] {tokens.length, dim}), table);
         return out.onBackward(() -> {
             // Each row's gradient goes back to the table row it was copied from.
             // A token that appears several times collects all of its gradients.
@@ -612,7 +617,8 @@ public final class Variable {
     public static Variable crossEntropy(Variable logits, int[] targets) {
         int[] shape = logits.data.shape();
         if (shape.length != 2 || shape[0] != targets.length) {
-            throw new IllegalArgumentException("crossEntropy needs [n, vocab] logits and n targets, got "
+            throw new IllegalArgumentException(
+                    "crossEntropy needs [n, vocab] logits and n targets, got "
                     + Arrays.toString(shape) + " and " + targets.length + " targets.");
         }
         int n = shape[0];
@@ -622,7 +628,8 @@ public final class Variable {
         double total = 0;
         for (int i = 0; i < n; i++) {
             if (targets[i] < 0 || targets[i] >= vocab) {
-                throw new IllegalArgumentException("Target " + targets[i] + " is outside a vocabulary of " + vocab + ".");
+                throw new IllegalArgumentException("Target " + targets[i]
+                        + " is outside a vocabulary of " + vocab + ".");
             }
             int row = i * vocab;
             float max = Float.NEGATIVE_INFINITY;
@@ -642,7 +649,8 @@ public final class Variable {
             total += logSumExp - z[row + targets[i]];
         }
         int[] targetIds = targets.clone();
-        Variable out = result(FACTORY.create(new float[]{(float) (total / n)}, new int[]{1}), logits);
+        Variable out = result(
+                FACTORY.create(new float[] {(float) (total / n)}, new int[] {1}), logits);
         return out.onBackward(() -> {
             float scale = out.grad.toArray()[0] / n;
             float[] g = probs.clone();

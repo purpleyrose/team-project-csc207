@@ -1,15 +1,15 @@
 package use_case.load_corpus;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
 import data_access.InMemoryCorpusStore;
 import entities.Corpus;
 import entities.CorpusSource;
 import entities.SourceType;
-import org.junit.jupiter.api.Test;
-
 import java.nio.file.Path;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 /** Regression test for #52: local operations must never discard imported Gutenberg books. */
 class LoadCorpusGutenbergCoexistenceTest {

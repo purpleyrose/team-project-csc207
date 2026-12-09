@@ -7,6 +7,14 @@ public class SearchInputData {
     private final Integer authorYearEnd;
     private final boolean bySubject;
 
+    /**
+     * Creates search input data.
+     *
+     * @param query the search terms
+     * @param authorYearStart optional earliest author year, or null
+     * @param authorYearEnd optional latest author year, or null
+     * @param bySubject whether to search by subject rather than by general terms
+     */
     public SearchInputData(String query, Integer authorYearStart,
                            Integer authorYearEnd, boolean bySubject) {
         this.query = query;

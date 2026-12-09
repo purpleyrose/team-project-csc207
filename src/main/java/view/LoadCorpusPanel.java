@@ -1,30 +1,11 @@
 package view;
-import java.util.function.Consumer;
-import javax.swing.SwingUtilities;
-import interface_adapter.corpus_overview.CorpusOverviewViewModel;
 
+import interface_adapter.corpus_overview.CorpusOverviewViewModel;
 import interface_adapter.load_corpus.LoadCorpusController;
 import interface_adapter.load_corpus.LoadCorpusViewModel;
-import use_case.load_corpus.LoadCorpusOutputData;
-
-import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.DefaultListModel;
-import javax.swing.JFileChooser;
-import javax.swing.JLabel;
-import javax.swing.JList;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTextArea;
-import javax.swing.filechooser.FileNameExtensionFilter;
-import javax.swing.JTextField;
-import javax.swing.ListSelectionModel;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
-import java.awt.Dimension;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
@@ -35,11 +16,29 @@ import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.DefaultListModel;
+import javax.swing.JFileChooser;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
+import javax.swing.SwingUtilities;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.filechooser.FileNameExtensionFilter;
+import use_case.load_corpus.LoadCorpusOutputData;
 
 /**
  * Lets users select local text files and see the load result.
  */
-public class LoadCorpusPanel extends JPanel{
+public class LoadCorpusPanel extends JPanel {
     /** Card name of the local-file controls. */
     private static final String LOCAL_FILES = "Local files";
     /** Card name of the Gutenberg search and import controls. */
@@ -55,14 +54,13 @@ public class LoadCorpusPanel extends JPanel{
     private final JPanel sourceTabRow = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
     private Consumer<CorpusOverviewViewModel.OverviewState> overviewRenderer;
 
-
     /**
      * Creates the panel for selecting local text files and displaying the load result.
      *
      * @param controller sends the selected file paths to the Load Corpus use case
      * @param viewModel viewModel provides status updates for the message label
      */
-    public LoadCorpusPanel(LoadCorpusController controller, LoadCorpusViewModel viewModel){
+    public LoadCorpusPanel(LoadCorpusController controller, LoadCorpusViewModel viewModel) {
         setBackground(Theme.BACKGROUND);
         setLayout(new GridBagLayout());
         setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
@@ -74,11 +72,11 @@ public class LoadCorpusPanel extends JPanel{
 
         FlatButton loadButton = new FlatButton("Load Text files...", false);
         loadButton.addActionListener(event -> {
-            if(chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION){
+            if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
 
                 List<Path> paths = new ArrayList<>();
 
-                for(File file : chooser.getSelectedFiles()){
+                for (File file : chooser.getSelectedFiles()) {
                     paths.add(file.toPath());
                 }
 
@@ -92,7 +90,6 @@ public class LoadCorpusPanel extends JPanel{
         controls.add(Theme.overline("From your computer"));
         controls.add(loadButton);
 
-        RoundedPanel filesCard = card();
         JTextField searchField = new JTextField();
         searchField.setFont(Theme.sans(Font.PLAIN, 14f));
         searchField.setForeground(Theme.INK);
@@ -121,10 +118,10 @@ public class LoadCorpusPanel extends JPanel{
         fileContent.setOpaque(false);
         fileContent.add(controls, BorderLayout.NORTH);
         fileContent.add(search, BorderLayout.CENTER);
+        RoundedPanel filesCard = card();
         filesCard.add(fileContent, BorderLayout.NORTH);
 
-        LoadCorpusOutputData[] currentCorpus = new  LoadCorpusOutputData[1];
-        CorpusOverviewViewModel.OverviewState[] currentOverview = new CorpusOverviewViewModel.OverviewState[1];
+        LoadCorpusOutputData[] currentCorpus = new LoadCorpusOutputData[1];
 
         searchField.getDocument().addDocumentListener(new DocumentListener() {
             @Override
@@ -143,12 +140,13 @@ public class LoadCorpusPanel extends JPanel{
             }
         });
 
-        JLabel ready = Theme.caption("No corpus loaded");
         JPanel heading = new JPanel(new BorderLayout());
         heading.setOpaque(false);
         heading.add(Theme.title("Your corpus"), BorderLayout.WEST);
-        RoundedPanel readyBadge = new RoundedPanel(new BorderLayout(), Theme.BACKGROUND, null, Theme.CONTROL_RADIUS);
+        RoundedPanel readyBadge = new RoundedPanel(
+                new BorderLayout(), Theme.BACKGROUND, null, Theme.CONTROL_RADIUS);
         readyBadge.setBorder(BorderFactory.createEmptyBorder(4, 10, 4, 10));
+        JLabel ready = Theme.caption("No corpus loaded");
         readyBadge.add(ready, BorderLayout.CENTER);
         heading.add(readyBadge, BorderLayout.EAST);
 
@@ -162,12 +160,12 @@ public class LoadCorpusPanel extends JPanel{
         stats.add(statTile(characters, "characters"));
         stats.add(statTile(unique, "unique characters"));
 
-        JLabel status = Theme.caption("Select one or more .txt files.");
         JPanel summary = new JPanel();
         summary.setOpaque(false);
         summary.setLayout(new BoxLayout(summary, BoxLayout.Y_AXIS));
         heading.setAlignmentX(LEFT_ALIGNMENT);
         stats.setAlignmentX(LEFT_ALIGNMENT);
+        JLabel status = Theme.caption("Select one or more .txt files.");
         status.setAlignmentX(LEFT_ALIGNMENT);
         summary.add(Theme.fixHeight(heading));
         summary.add(Box.createVerticalStrut(14));
@@ -180,7 +178,7 @@ public class LoadCorpusPanel extends JPanel{
         sourceList.setFixedCellHeight(28);
         sourceList.setFont(Theme.sans(Font.PLAIN, 14f));
 
-        JScrollPane sources =  new JScrollPane(sourceList);
+        JScrollPane sources = new JScrollPane(sourceList);
         sources.setBorder(BorderFactory.createLineBorder(Theme.BORDER, 1, true));
         sources.setPreferredSize(new Dimension(0, 116));
         sourceList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -188,6 +186,8 @@ public class LoadCorpusPanel extends JPanel{
         FlatButton removeButton = new FlatButton("Remove selected file", false);
         removeButton.setEnabled(false);
 
+        CorpusOverviewViewModel.OverviewState[] currentOverview =
+                new CorpusOverviewViewModel.OverviewState[1];
         sourceList.addListSelectionListener(event -> {
             int index = sourceList.getSelectedIndex();
             boolean canRemove = index >= 0;
@@ -245,12 +245,12 @@ public class LoadCorpusPanel extends JPanel{
             LoadCorpusOutputData corpus = currentCorpus[0];
             int index = sourceList.getSelectedIndex();
 
-            if(index >= 0 && index < corpus.getActiveSources().size()){
+            if (index >= 0 && index < corpus.getActiveSources().size()) {
                 String text = corpus.getActiveSources().get(index).getText();
 
                 int end = text.codePoints().limit(600).map(Character::charCount).sum();
                 preview.setText(text.substring(0, end) + (end < text.length() ? "..." : ""));
-            }else{
+            } else {
                 preview.setText(corpus.getFileCount() == 0
                         ? "Load a file to see its text here."
                         : corpus.getPreview());
@@ -290,9 +290,9 @@ public class LoadCorpusPanel extends JPanel{
         corpusCard.add(corpusContent, BorderLayout.CENTER);
 
         viewModel.addPropertyChangeListener(event -> {
-            if("message".equals(event.getPropertyName())){
+            if ("message".equals(event.getPropertyName())) {
                 status.setText((String) event.getNewValue());
-            }else if("corpus".equals(event.getPropertyName())) {
+            } else if ("corpus".equals(event.getPropertyName())) {
                 LoadCorpusOutputData corpus = (LoadCorpusOutputData) event.getNewValue();
                 currentCorpus[0] = corpus;
 
@@ -379,7 +379,6 @@ public class LoadCorpusPanel extends JPanel{
         };
     }
 
-
     /**
      * Adds the Gutenberg search/import controls as a second source, and shows the switch
      * between Local files and Project Gutenberg.
@@ -418,14 +417,16 @@ public class LoadCorpusPanel extends JPanel{
         overviewRenderer.accept(model.getState());
     }
 
-    private static RoundedPanel card(){
-        RoundedPanel panel = new RoundedPanel(new BorderLayout(0, 16), Theme.SURFACE, Theme.BORDER, Theme.CARD_RADIUS);
+    private static RoundedPanel card() {
+        RoundedPanel panel = new RoundedPanel(
+                new BorderLayout(0, 16), Theme.SURFACE, Theme.BORDER, Theme.CARD_RADIUS);
         panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
         return panel;
     }
 
-    private static RoundedPanel statTile(JLabel value, String caption){
-        RoundedPanel tile = new RoundedPanel(new BorderLayout(0, 4), Theme.BACKGROUND, null, Theme.CONTROL_RADIUS);
+    private static RoundedPanel statTile(JLabel value, String caption) {
+        RoundedPanel tile = new RoundedPanel(
+                new BorderLayout(0, 4), Theme.BACKGROUND, null, Theme.CONTROL_RADIUS);
         tile.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
         value.setFont(Theme.mono(18f));
         value.setForeground(Theme.INK);
@@ -442,17 +443,20 @@ public class LoadCorpusPanel extends JPanel{
      * @param rows the panel that displays the search results
      * @param controller the controller used to add a file back to the corpus
      */
-    private static void refreshSearch(String query, LoadCorpusOutputData corpus, JPanel rows, LoadCorpusController controller) {
+    private static void refreshSearch(String query, LoadCorpusOutputData corpus, JPanel rows,
+                                      LoadCorpusController controller) {
         rows.removeAll();
 
         if (corpus != null) {
             String search = query.trim().toLowerCase();
 
-            for(LoadCorpusOutputData.Source source : corpus.getUploadHistory()){
+            for (LoadCorpusOutputData.Source source : corpus.getUploadHistory()) {
                 String author = readAuthor(source.getText());
-                boolean authorMatches = !"Unknown author".equals(author) && author.toLowerCase().contains(search);
+                boolean authorMatches = !"Unknown author".equals(author)
+                        && author.toLowerCase().contains(search);
 
-                if(source.getName().toLowerCase().contains(search) || authorMatches || source.getText().toLowerCase().contains(search)){
+                if (source.getName().toLowerCase().contains(search) || authorMatches
+                        || source.getText().toLowerCase().contains(search)) {
                     JPanel row = new JPanel(new BorderLayout(12, 0));
                     row.setOpaque(false);
                     row.setBorder(BorderFactory.createEmptyBorder(6, 4, 6, 4));
@@ -463,16 +467,17 @@ public class LoadCorpusPanel extends JPanel{
                     labels.add(Theme.caption(author), BorderLayout.SOUTH);
                     row.add(labels, BorderLayout.CENTER);
 
-                    if(corpus.getActiveSources().contains(source)){
+                    if (corpus.getActiveSources().contains(source)) {
                         JLabel added = Theme.caption("Added √");
                         added.setForeground(Theme.SUCCESS);
                         row.add(added, BorderLayout.EAST);
-                    }else{
+                    } else {
                         FlatButton add = new FlatButton("Add", false);
                         add.setFont(Theme.sans(Font.BOLD, 12f));
                         add.setBorder(BorderFactory.createEmptyBorder());
                         add.setPreferredSize(new Dimension(52, 24));
-                        add.addActionListener(event -> controller.execute(List.of(source.getPath())));
+                        add.addActionListener(event ->
+                                controller.execute(List.of(source.getPath())));
 
                         JPanel buttonSlot = new JPanel(new GridBagLayout());
                         buttonSlot.setOpaque(false);
@@ -496,27 +501,27 @@ public class LoadCorpusPanel extends JPanel{
      * @param text the contents of the uploaded file
      * @return the author's name, or "Unknown author" if no name is found
      */
-    private static String readAuthor(String text){
+    private static String readAuthor(String text) {
         String[] lines = text.split("\\R", 11);
         String lineAfterTitle = "";
         boolean foundTitle = false;
 
-        for(int i=0; i <Math.min(10, lines.length); i++){
+        for (int i = 0; i < Math.min(10, lines.length); i++) {
             String line = lines[i].trim();
-            if(line.isEmpty()){
+            if (line.isEmpty()) {
                 continue;
             }
 
-            if(line.regionMatches(true, 0, "by ", 0, 3)){
+            if (line.regionMatches(true, 0, "by ", 0, 3)) {
                 String name = line.substring(3).trim();
-                if(!name.isEmpty()){
+                if (!name.isEmpty()) {
                     return name;
                 }
             }
 
-            if(!foundTitle){
+            if (!foundTitle) {
                 foundTitle = true;
-            }else if(lineAfterTitle.isEmpty()){
+            } else if (lineAfterTitle.isEmpty()) {
                 lineAfterTitle = line;
             }
         }
@@ -525,16 +530,16 @@ public class LoadCorpusPanel extends JPanel{
         int wordCount = 0;
         boolean allWordsStartWithCapital = true;
 
-        for(String word : words){
-            if(!word.isEmpty()){
+        for (String word : words) {
+            if (!word.isEmpty()) {
                 wordCount++;
-                if(!Character.isUpperCase(word.charAt(0))){
+                if (!Character.isUpperCase(word.charAt(0))) {
                     allWordsStartWithCapital = false;
                 }
             }
         }
 
-        if(wordCount >= 2 && allWordsStartWithCapital && ! lineAfterTitle.startsWith("Chapter ")){
+        if (wordCount >= 2 && allWordsStartWithCapital && ! lineAfterTitle.startsWith("Chapter ")) {
             return lineAfterTitle;
         }
 

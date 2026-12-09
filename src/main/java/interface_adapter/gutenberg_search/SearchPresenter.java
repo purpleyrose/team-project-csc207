@@ -1,17 +1,21 @@
 package interface_adapter.gutenberg_search;
 
+import java.util.List;
+import java.util.Objects;
+import javax.swing.SwingUtilities;
 import use_case.gutenberg_search.SearchBookOutputData;
 import use_case.gutenberg_search.SearchOutputBoundary;
 import use_case.gutenberg_search.SearchOutputData;
-
-import javax.swing.SwingUtilities;
-import java.util.List;
-import java.util.Objects;
 
 /** Converts use-case search results into observable Swing presentation state. */
 public class SearchPresenter implements SearchOutputBoundary {
     private final SearchViewModel viewModel;
 
+    /**
+     * Creates a presenter that updates the given view model.
+     *
+     * @param viewModel the view model to update with search results
+     */
     public SearchPresenter(SearchViewModel viewModel) {
         this.viewModel = Objects.requireNonNull(viewModel);
     }

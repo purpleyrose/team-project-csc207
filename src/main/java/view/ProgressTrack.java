@@ -1,10 +1,10 @@
 package view;
 
-import javax.swing.JComponent;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import javax.swing.JComponent;
 
 /**
  * A thin rounded progress bar. Swing's {@link javax.swing.JProgressBar} ignores

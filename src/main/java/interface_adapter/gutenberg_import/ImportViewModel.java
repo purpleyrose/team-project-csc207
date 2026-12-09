@@ -13,6 +13,7 @@ import java.util.Objects;
  */
 public class ImportViewModel {
 
+    /** The phases an import operation can be in. */
     public enum Status {
         IDLE, IMPORTING, SUCCESS, ERROR
     }
@@ -21,6 +22,11 @@ public class ImportViewModel {
     public record ImportResult(int bookId, String title, int importedTextLength,
                                int corpusTextLength, int sourceCount,
                                boolean readyForTraining) {
+        /**
+         * Validates the import details.
+         *
+         * @throws NullPointerException if {@code title} is null
+         */
         public ImportResult {
             Objects.requireNonNull(title, "title");
         }
@@ -28,15 +34,30 @@ public class ImportViewModel {
 
     /** One consistent snapshot of the import operation's display state. */
     public record ImportState(Status status, String message, ImportResult result) {
+        /**
+         * Validates the snapshot.
+         *
+         * @throws NullPointerException if {@code status} or {@code message} is null
+         */
         public ImportState {
             Objects.requireNonNull(status, "status");
             Objects.requireNonNull(message, "message");
         }
 
+        /**
+         * Returns whether an import is currently in progress.
+         *
+         * @return true if the status is {@link Status#IMPORTING}
+         */
         public boolean importing() {
             return status == Status.IMPORTING;
         }
 
+        /**
+         * Returns whether the last import succeeded.
+         *
+         * @return true if the status is {@link Status#SUCCESS}
+         */
         public boolean successful() {
             return status == Status.SUCCESS;
         }
@@ -49,10 +70,20 @@ public class ImportViewModel {
         return state;
     }
 
+    /**
+     * Registers a listener for changes to the "state" property.
+     *
+     * @param listener the listener to add
+     */
     public void addPropertyChangeListener(PropertyChangeListener listener) {
         changes.addPropertyChangeListener(listener);
     }
 
+    /**
+     * Unregisters a previously added listener.
+     *
+     * @param listener the listener to remove
+     */
     public void removePropertyChangeListener(PropertyChangeListener listener) {
         changes.removePropertyChangeListener(listener);
     }

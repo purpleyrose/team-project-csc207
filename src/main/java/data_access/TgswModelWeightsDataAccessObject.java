@@ -1,5 +1,10 @@
 package data_access;
 
+import entities.Model;
+import entities.ModelConfig;
+import entities.ModelFactory;
+import entities.Tokenizer;
+import entities.TokenizerFactory;
 import java.io.BufferedOutputStream;
 import java.io.DataOutputStream;
 import java.io.FileOutputStream;
@@ -20,12 +25,6 @@ import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.zip.CRC32;
 import java.util.zip.CheckedOutputStream;
-
-import entities.Model;
-import entities.ModelConfig;
-import entities.ModelFactory;
-import entities.Tokenizer;
-import entities.TokenizerFactory;
 import torch.Tensor;
 import torch.TensorFactory;
 import use_case.save_load_model.InvalidWeightFileException;
@@ -35,8 +34,8 @@ import use_case.save_load_model.ModelWeightsDataAccessInterface;
  * Saves and loads models in the version 1 {@code .tgsw} binary format described
  * in {@code docs/weight-format.md}. Loading is delegated to {@link TgswModelReader}.
  *
- * <p>Together with that reader, this is the only class that knows about the byte layout, string encoding,
- * or checksum. The model's structure (config, tokenizer, parameter names and
+ * <p>Together with that reader, this is the only class that knows about the byte layout,
+ * string encoding, or checksum. The model's structure (config, tokenizer, parameter names and
  * shapes) is read exactly once into a snapshot and validated before anything is
  * written, so the file matches what was checked even if the model changes
  * during the save. Tensor data is read while writing, to avoid holding a second
@@ -92,7 +91,8 @@ public class TgswModelWeightsDataAccessObject implements ModelWeightsDataAccessI
      * @param tokenizerFactory rebuilds the saved tokenizer
      * @param tensorFactory    creates the saved weight tensors
      */
-    public TgswModelWeightsDataAccessObject(ModelFactory modelFactory, TokenizerFactory tokenizerFactory,
+    public TgswModelWeightsDataAccessObject(ModelFactory modelFactory,
+                                            TokenizerFactory tokenizerFactory,
                                             TensorFactory tensorFactory) {
         this.reader = new TgswModelReader(
                 Objects.requireNonNull(modelFactory, "modelFactory"),
@@ -217,13 +217,14 @@ public class TgswModelWeightsDataAccessObject implements ModelWeightsDataAccessI
             for (int i = 0; i < source.size(); i++) {
                 int[] merge = source.get(i);
                 if (merge == null || merge.length != 2) {
-                    throw new IllegalArgumentException("Merge " + i + " is not a pair of token IDs");
+                    throw new IllegalArgumentException(
+                            "Merge " + i + " is not a pair of token IDs");
                 }
                 int[] copy = merge.clone();
                 for (int id : copy) {
                     if (id < 0 || id >= vocabSize) {
-                        throw new IllegalArgumentException("Merge " + i + " refers to token ID " + id
-                                + ", outside [0, " + vocabSize + ")");
+                        throw new IllegalArgumentException("Merge " + i + " refers to token ID "
+                                + id + ", outside [0, " + vocabSize + ")");
                     }
                 }
                 merges.add(copy);
@@ -254,8 +255,8 @@ public class TgswModelWeightsDataAccessObject implements ModelWeightsDataAccessI
                 }
                 for (int dim : shape) {
                     if (dim < 1) {
-                        throw new IllegalArgumentException("Tensor '" + name + "' has invalid shape "
-                                + Arrays.toString(shape));
+                        throw new IllegalArgumentException("Tensor '" + name
+                                + "' has invalid shape " + Arrays.toString(shape));
                     }
                 }
                 tensors.add(new NamedTensor(name, shape, tensor));
@@ -293,10 +294,10 @@ public class TgswModelWeightsDataAccessObject implements ModelWeightsDataAccessI
         entries.add(ConfigEntry.str(KEY_ARCHITECTURE, architecture));
         entries.add(nonNegativeInt(KEY_VOCAB_SIZE, config.getVocabSize()));
         entries.add(nonNegativeInt(KEY_CONTEXT_LENGTH, config.getContextLength()));
-        entries.add(nonNegativeInt(KEY_D_MODEL, config.getDModel()));
-        entries.add(nonNegativeInt(KEY_N_LAYERS, config.getNLayers()));
-        entries.add(nonNegativeInt(KEY_N_HEADS, config.getNHeads()));
-        entries.add(nonNegativeInt(KEY_D_FF, config.getDFf()));
+        entries.add(nonNegativeInt(KEY_D_MODEL, config.getModelDim()));
+        entries.add(nonNegativeInt(KEY_N_LAYERS, config.getNumLayers()));
+        entries.add(nonNegativeInt(KEY_N_HEADS, config.getNumHeads()));
+        entries.add(nonNegativeInt(KEY_D_FF, config.getFeedForwardDim()));
 
         OptionalDouble learningRate =
                 Objects.requireNonNull(config.getLearningRate(), "config.getLearningRate()");
@@ -343,7 +344,8 @@ public class TgswModelWeightsDataAccessObject implements ModelWeightsDataAccessI
         final float floatValue;
         final String stringValue;
 
-        private ConfigEntry(String key, byte tag, int intValue, float floatValue, String stringValue) {
+        private ConfigEntry(String key, byte tag, int intValue, float floatValue,
+                            String stringValue) {
             this.key = key;
             this.tag = tag;
             this.intValue = intValue;

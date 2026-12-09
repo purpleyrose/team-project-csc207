@@ -1,13 +1,13 @@
 package view;
 
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
 
 /**
  * A flat, rounded button in either the primary (filled accent) or secondary

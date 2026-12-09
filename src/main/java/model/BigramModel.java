@@ -3,17 +3,16 @@ package model;
 import entities.Model;
 import entities.ModelConfig;
 import entities.Tokenizer;
-import torch.FastTensorFactory;
-import torch.Tensor;
-import torch.TensorFactory;
-import torch.autograd.Parameter;
-import torch.autograd.Variable;
-
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import torch.FastTensorFactory;
+import torch.Tensor;
+import torch.TensorFactory;
+import torch.autograd.Parameter;
+import torch.autograd.Variable;
 
 /**
  * The simplest language model: it predicts the next token from the current one only.
@@ -63,7 +62,7 @@ public final class BigramModel implements TrainableModel {
         for (int i = 0; i < weights.length; i++) {
             weights[i] = (float) (random.nextGaussian() * INIT_STD);
         }
-        this.table = new Parameter(FACTORY.create(weights, new int[]{vocab, vocab}));
+        this.table = new Parameter(FACTORY.create(weights, new int[] {vocab, vocab}));
     }
 
     /**
@@ -135,6 +134,5 @@ public final class BigramModel implements TrainableModel {
         }
         table.set(loaded);
     }
-
 
 }

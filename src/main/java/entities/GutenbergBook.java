@@ -11,6 +11,15 @@ public final class GutenbergBook {
     private final List<String> authors;
     private final Map<String, String> formats;
 
+    /**
+     * Creates book metadata, making defensive copies of the author list and format map.
+     *
+     * @param id the Project Gutenberg book id
+     * @param title the book title
+     * @param authors the book's authors
+     * @param formats the available formats, keyed by MIME type and mapped to download URLs
+     * @throws NullPointerException if {@code title}, {@code authors} or {@code formats} is null
+     */
     public GutenbergBook(int id, String title,
                          List<String> authors, Map<String, String> formats) {
         this.id = id;

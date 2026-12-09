@@ -18,5 +18,6 @@ public interface TokenizerFactory {
      *                                     vocabulary is invalid
      * @return the created tokenizer
      */
-    Tokenizer create(String type, List<String> tokens, List<int[]> merges) throws IllegalArgumentException;
+    Tokenizer create(String type, List<String> tokens, List<int[]> merges)
+            throws IllegalArgumentException;
 }

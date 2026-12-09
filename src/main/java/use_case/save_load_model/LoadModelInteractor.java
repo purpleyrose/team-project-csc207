@@ -1,9 +1,8 @@
 package use_case.save_load_model;
 
-import java.io.IOException;
-
 import entities.Model;
 import entities.ModelConfig;
+import java.io.IOException;
 
 /**
  * Reads a saved model, makes it the active model, and reports the outcome to the presenter.
@@ -25,7 +24,8 @@ public final class LoadModelInteractor implements LoadModelInputBoundary {
      * @param activeModel where the loaded model is made active
      * @param presenter   the recipient of the result
      */
-    public LoadModelInteractor(ModelWeightsDataAccessInterface weights, ActiveModelAccess activeModel,
+    public LoadModelInteractor(ModelWeightsDataAccessInterface weights,
+                               ActiveModelAccess activeModel,
                                LoadModelOutputBoundary presenter) {
         this.weights = weights;
         this.activeModel = activeModel;
@@ -43,12 +43,14 @@ public final class LoadModelInteractor implements LoadModelInputBoundary {
                     FileNames.withDetail(fileName + " is not a valid model file.", error));
             return;
         } catch (IOException | RuntimeException error) {
-            presenter.prepareFailureView(FileNames.withDetail("Could not open " + fileName + ".", error));
+            presenter.prepareFailureView(
+                    FileNames.withDetail("Could not open " + fileName + ".", error));
             return;
         }
         activeModel.setCurrentModel(model);
         ModelConfig config = model.config();
         presenter.prepareSuccessView(new LoadModelOutputData(
-                fileName, config.getArchitecture(), config.getVocabSize(), config.getContextLength()));
+                fileName, config.getArchitecture(), config.getVocabSize(),
+                config.getContextLength()));
     }
 }

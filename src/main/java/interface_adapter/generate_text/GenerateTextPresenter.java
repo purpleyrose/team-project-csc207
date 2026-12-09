@@ -11,7 +11,6 @@ public class GenerateTextPresenter implements GenerateTextOutputBoundary {
     /** Holds the generated continuation and notifies the view after each update. */
     private final GenerateTextViewModel viewModel;
 
-
     /**
      * Creates a presenter for the Generate screen.
      *
@@ -32,7 +31,10 @@ public class GenerateTextPresenter implements GenerateTextOutputBoundary {
         viewModel.fireStateChange();
     }
 
-    /** Marks generation as complete and notifies listeners. The view may still have tokens to display. */
+    /**
+     * Marks generation as complete and notifies listeners. The view may still have tokens to
+     * display.
+     */
     @Override
     public void prepareSuccessView() {
         viewModel.getState().finishGeneration();

@@ -1,14 +1,13 @@
 package interface_adapter.generate_text;
 
-import org.junit.jupiter.api.Test;
-import use_case.generate_text.GenerateTextInputData;
-
-import java.util.ArrayList;
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import use_case.generate_text.GenerateTextInputData;
 
 /**
  * Unit tests for {@link GenerateTextController}.

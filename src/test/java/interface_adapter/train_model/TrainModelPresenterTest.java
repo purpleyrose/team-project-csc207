@@ -1,12 +1,12 @@
 package interface_adapter.train_model;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import use_case.train_model.TrainModelOutputData;
-
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Unit tests for {@link TrainModelPresenter}.
@@ -83,7 +83,7 @@ class TrainModelPresenterTest {
     }
 
     @Test
-    void progressAfterDoneStartsAFreshHistory() {
+    void progressAfterDoneStartsFreshHistory() {
         presenter.prepareProgressView(new TrainModelOutputData(1, 1, 2.0f));
         presenter.prepareSuccessView(new TrainModelOutputData(1, 1, 2.0f));
 
@@ -212,7 +212,7 @@ class TrainModelPresenterTest {
     }
 
     @Test
-    void progressAfterStoppedStartsAFreshHistory() {
+    void progressAfterStoppedStartsFreshHistory() {
         presenter.prepareProgressView(new TrainModelOutputData(1, 10, 3.0f));
         presenter.prepareStoppedView();
 

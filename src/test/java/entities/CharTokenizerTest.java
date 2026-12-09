@@ -1,12 +1,14 @@
 package entities;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 /** Unit tests for {@link CharTokenizer}. */
 class CharTokenizerTest {
@@ -60,7 +62,7 @@ class CharTokenizerTest {
     }
 
     @Test
-    void constructorMakesADefensiveCopy() {
+    void constructorMakesDefensiveCopy() {
         List<String> source = new ArrayList<>(List.of("a", "b"));
         CharTokenizer tok = new CharTokenizer(source);
 
@@ -68,7 +70,7 @@ class CharTokenizerTest {
         source.set(0, "z");
 
         assertEquals(List.of("a", "b"), tok.tokens());
-        assertArrayEquals(new int[]{0, 1}, tok.encode("ab"));
+        assertArrayEquals(new int[] {0, 1}, tok.encode("ab"));
     }
 
     @Test
@@ -116,15 +118,15 @@ class CharTokenizerTest {
     void encodeMapsEachCharacterToItsId() {
         CharTokenizer tok = CharTokenizer.fromText("hello"); // e=0 h=1 l=2 o=3
 
-        assertArrayEquals(new int[]{1, 0, 2, 2, 3}, tok.encode("hello"));
-        assertArrayEquals(new int[]{3, 2, 0}, tok.encode("ole"));
+        assertArrayEquals(new int[] {1, 0, 2, 2, 3}, tok.encode("hello"));
+        assertArrayEquals(new int[] {3, 2, 0}, tok.encode("ole"));
     }
 
     @Test
     void encodeUsesIdsFromTheGivenTokenOrder() {
         CharTokenizer tok = new CharTokenizer(List.of("z", "y", "x"));
 
-        assertArrayEquals(new int[]{2, 1, 0}, tok.encode("xyz"));
+        assertArrayEquals(new int[] {2, 1, 0}, tok.encode("xyz"));
     }
 
     @Test
@@ -163,7 +165,7 @@ class CharTokenizerTest {
     void decodeArrayConcatenatesTokens() {
         CharTokenizer tok = CharTokenizer.fromText("hello"); // e=0 h=1 l=2 o=3
 
-        assertEquals("hello", tok.decode(new int[]{1, 0, 2, 2, 3}));
+        assertEquals("hello", tok.decode(new int[] {1, 0, 2, 2, 3}));
     }
 
     @Test
@@ -175,8 +177,8 @@ class CharTokenizerTest {
     void decodeArrayRejectsOutOfRangeIds() {
         CharTokenizer tok = CharTokenizer.fromText("abc");
 
-        assertThrows(IndexOutOfBoundsException.class, () -> tok.decode(new int[]{0, 3}));
-        assertThrows(IndexOutOfBoundsException.class, () -> tok.decode(new int[]{-1}));
+        assertThrows(IndexOutOfBoundsException.class, () -> tok.decode(new int[] {0, 3}));
+        assertThrows(IndexOutOfBoundsException.class, () -> tok.decode(new int[] {-1}));
     }
 
     @Test

@@ -3,7 +3,6 @@ package use_case.load_corpus;
 import entities.Corpus;
 import entities.CorpusSource;
 import entities.SourceType;
-
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -20,7 +19,16 @@ public class LoadCorpusInteractor implements LoadCorpusInputBoundary {
     private final List<LoadCorpusOutputData.Source> activeSources = new ArrayList<>();
     private final List<LoadCorpusOutputData.Source> uploadHistory = new ArrayList<>();
 
-    public LoadCorpusInteractor(CorpusFileReader reader, CorpusStore store, LoadCorpusOutputBoundary presenter, int minimumLength){
+    /**
+     * Creates the Load Corpus use case.
+     *
+     * @param reader the reader used to read selected files
+     * @param store where the active corpus is saved
+     * @param presenter the recipient of the result
+     * @param minimumLength the minimum corpus length required for training
+     */
+    public LoadCorpusInteractor(CorpusFileReader reader, CorpusStore store,
+                                LoadCorpusOutputBoundary presenter, int minimumLength) {
         this.reader = reader;
         this.store = store;
         this.presenter = presenter;
@@ -29,38 +37,42 @@ public class LoadCorpusInteractor implements LoadCorpusInputBoundary {
 
     /**
      * Loads the selected files or removes a source from the active corpus.
+     *
      * @param inputData the paths of the selected files
      */
     @Override
-    public void execute(LoadCorpusInputData inputData){
-        if(inputData.isRemoval()){
+    public void execute(LoadCorpusInputData inputData) {
+        if (inputData.isRemoval()) {
             removeSource(inputData.getSourceIndex());
             return;
         }
 
         List<Path> paths = inputData.getPaths();
-        if(paths.isEmpty()){
+        if (paths.isEmpty()) {
             presenter.prepareFailView("Select at least one text file.");
             return;
         }
 
         List<LoadCorpusOutputData.Source> loadedSources = new ArrayList<>();
-        for(Path path : paths){
+        for (Path path : paths) {
             Path filePath = path.toAbsolutePath().normalize();
-            if(activeSources.stream().anyMatch(source -> source.getPath().equals(filePath)) || loadedSources.stream().anyMatch(source -> source.getPath().equals(filePath))){
+            if (activeSources.stream().anyMatch(source -> source.getPath().equals(filePath))
+                    || loadedSources.stream()
+                            .anyMatch(source -> source.getPath().equals(filePath))) {
                 continue;
             }
 
             String fileName = path.getFileName().toString();
-            try{
-                loadedSources.add(new LoadCorpusOutputData.Source(filePath, fileName, reader.readFile(path)));
-            } catch(IOException exception){
+            try {
+                loadedSources.add(new LoadCorpusOutputData.Source(
+                        filePath, fileName, reader.readFile(path)));
+            } catch (IOException exception) {
                 presenter.prepareFailView("Could not read " + fileName + ".");
                 return;
             }
         }
 
-        if(loadedSources.isEmpty()){
+        if (loadedSources.isEmpty()) {
             presenter.prepareFailView("Those files are already in the corpus");
             return;
         }
@@ -69,15 +81,16 @@ public class LoadCorpusInteractor implements LoadCorpusInputBoundary {
         combinedSources.addAll(loadedSources);
         Corpus corpus = buildCorpus(combinedSources);
 
-        if(!corpus.isLargeEnoughToTrain()){
-            presenter.prepareFailView("The corpus must contain nonblank text and be at least " + minimumLength + " characters long.");
+        if (!corpus.isLargeEnoughToTrain()) {
+            presenter.prepareFailView("The corpus must contain nonblank text and be at least "
+                    + minimumLength + " characters long.");
             return;
         }
 
         activeSources.clear();
         activeSources.addAll(combinedSources);
 
-        for(LoadCorpusOutputData.Source loadedSource : loadedSources){
+        for (LoadCorpusOutputData.Source loadedSource : loadedSources) {
             uploadHistory.removeIf(previous -> previous.getPath().equals(loadedSource.getPath()));
             uploadHistory.add(loadedSource);
         }
@@ -90,8 +103,8 @@ public class LoadCorpusInteractor implements LoadCorpusInputBoundary {
      *
      * @param sourceIndex the zero-based position of the source in the active list
      */
-    private void removeSource(int sourceIndex){
-        if(sourceIndex < 0 || sourceIndex >= activeSources.size()){
+    private void removeSource(int sourceIndex) {
+        if (sourceIndex < 0 || sourceIndex >= activeSources.size()) {
             presenter.prepareFailView("Select a source to remove.");
             return;
         }
@@ -106,7 +119,7 @@ public class LoadCorpusInteractor implements LoadCorpusInputBoundary {
      * @param files the names and contents of the files to include
      * @return the corpus configured with the minimum training length
      */
-    private Corpus buildCorpus(List<LoadCorpusOutputData.Source> files){
+    private Corpus buildCorpus(List<LoadCorpusOutputData.Source> files) {
         List<CorpusSource> sources = new ArrayList<>();
         Corpus previous = store.getCorpus();
         if (previous != null) {
@@ -116,22 +129,23 @@ public class LoadCorpusInteractor implements LoadCorpusInputBoundary {
                 }
             }
         }
-        for(LoadCorpusOutputData.Source file : files){
+        for (LoadCorpusOutputData.Source file : files) {
             sources.add(new CorpusSource(file.getName(), SourceType.LOCAL_FILE, file.getText()));
         }
         return new Corpus(sources, minimumLength);
     }
 
     /**
-     * Saves the active corpus for training and sends its statistics and text preview to the presenter.
+     * Saves the active corpus for training and sends its statistics and text preview to the
+     * presenter.
      *
      * @param corpus the uploaded corpus after loading or removing files
      */
-    private void saveAndPresent(Corpus corpus){
+    private void saveAndPresent(Corpus corpus) {
         String text = corpus.getFullText();
         int previewEnd = text.codePoints().limit(600).map(Character::charCount).sum();
         String preview = text.substring(0, previewEnd);
-        if(previewEnd < text.length()){
+        if (previewEnd < text.length()) {
             preview += "...";
         }
 

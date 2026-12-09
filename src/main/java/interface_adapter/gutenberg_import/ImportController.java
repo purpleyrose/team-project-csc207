@@ -1,15 +1,14 @@
 package interface_adapter.gutenberg_import;
 
 import entities.GutenbergBook;
-import use_case.gutenberg_import.ImportInputBoundary;
-import use_case.gutenberg_import.ImportInputData;
-
-import javax.swing.SwingUtilities;
-import javax.swing.SwingWorker;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ExecutionException;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
+import use_case.gutenberg_import.ImportInputBoundary;
+import use_case.gutenberg_import.ImportInputData;
 
 /**
  * Receives a book selected in the Gutenberg search results and starts its import.
@@ -19,9 +18,16 @@ public class ImportController {
     private final ImportInputBoundary importInputBoundary;
     private final ImportViewModel viewModel;
 
+    /**
+     * Creates a controller for the Gutenberg import use case.
+     *
+     * @param importInputBoundary the import use case to run
+     * @param viewModel the view model that tracks import progress
+     */
     public ImportController(ImportInputBoundary importInputBoundary,
                             ImportViewModel viewModel) {
-        this.importInputBoundary = Objects.requireNonNull(importInputBoundary, "importInputBoundary");
+        this.importInputBoundary =
+                Objects.requireNonNull(importInputBoundary, "importInputBoundary");
         this.viewModel = Objects.requireNonNull(viewModel, "viewModel");
     }
 

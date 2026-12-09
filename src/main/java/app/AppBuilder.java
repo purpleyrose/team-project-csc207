@@ -1,20 +1,24 @@
 package app;
-import use_case.gutenberg_import.DownloadDataAccessInterface;
-import use_case.gutenberg_search.SearchDataAccessInterface;
-import interface_adapter.corpus_overview.CorpusOverviewPresenter;
-import interface_adapter.corpus_overview.CorpusOverviewViewModel;
-import data_access.InMemoryGutenbergDataAccessObject;
-import java.util.List;
-import entities.Corpus;
 
 import data_access.ActiveModelStore;
 import data_access.InMemoryCorpusStore;
+import data_access.InMemoryGutenbergDataAccessObject;
+import data_access.LocalCorpusFileReader;
 import data_access.LocalGeneratedTextWriter;
 import data_access.PlaceholderCorpusDataAccessObject;
 import data_access.TgswModelWeightsDataAccessObject;
+import entities.Corpus;
 import entities.DefaultTokenizerFactory;
+import interface_adapter.corpus_overview.CorpusOverviewPresenter;
+import interface_adapter.corpus_overview.CorpusOverviewViewModel;
 import interface_adapter.export_text.ExportTextController;
 import interface_adapter.export_text.ExportTextPresenter;
+import interface_adapter.generate_text.GenerateTextController;
+import interface_adapter.generate_text.GenerateTextPresenter;
+import interface_adapter.generate_text.GenerateTextViewModel;
+import interface_adapter.load_corpus.LoadCorpusController;
+import interface_adapter.load_corpus.LoadCorpusPresenter;
+import interface_adapter.load_corpus.LoadCorpusViewModel;
 import interface_adapter.save_load_model.LoadModelPresenter;
 import interface_adapter.save_load_model.SaveLoadModelController;
 import interface_adapter.save_load_model.SaveLoadModelViewModel;
@@ -22,46 +26,39 @@ import interface_adapter.save_load_model.SaveModelPresenter;
 import interface_adapter.train_model.TrainModelController;
 import interface_adapter.train_model.TrainModelPresenter;
 import interface_adapter.train_model.TrainingViewModel;
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.util.List;
+import javax.swing.BorderFactory;
+import javax.swing.JFrame;
+import javax.swing.JPanel;
+import javax.swing.JToggleButton;
 import model.DefaultModelFactory;
+import torch.FastTensorFactory;
 import trainer.LanguageModelTrainer;
 import use_case.export_text.ExportTextInteractor;
-import use_case.save_load_model.LoadModelInteractor;
-import use_case.save_load_model.ModelWeightsDataAccessInterface;
-import use_case.save_load_model.SaveModelInteractor;
-import torch.FastTensorFactory;
-import view.ModelFilePanel;
-import view.SegmentedControl;
-import use_case.train_model.ModelTrainer;
-import use_case.train_model.TrainModelDataAccessInterface;
-import use_case.train_model.TrainModelInteractor;
-import use_case.train_model.TrainModelOutputBoundary;
-import view.Theme;
-import view.TrainingView;
-import data_access.LocalCorpusFileReader;
-import interface_adapter.load_corpus.LoadCorpusController;
-import interface_adapter.load_corpus.LoadCorpusPresenter;
-import interface_adapter.load_corpus.LoadCorpusViewModel;
-import use_case.load_corpus.LoadCorpusInteractor;
-import view.LoadCorpusPanel;
-
-//Generate Text
-import interface_adapter.generate_text.GenerateTextController;
-import interface_adapter.generate_text.GenerateTextPresenter;
-import interface_adapter.generate_text.GenerateTextViewModel;
 import use_case.generate_text.GenerateTextDataAccessInterface;
 import use_case.generate_text.GenerateTextInteractor;
 import use_case.generate_text.GenerateTextOutputBoundary;
 import use_case.generate_text.TemperatureTokenSampler;
+import use_case.gutenberg_import.DownloadDataAccessInterface;
+import use_case.gutenberg_search.SearchDataAccessInterface;
+import use_case.load_corpus.LoadCorpusInteractor;
+import use_case.save_load_model.LoadModelInteractor;
+import use_case.save_load_model.ModelWeightsDataAccessInterface;
+import use_case.save_load_model.SaveModelInteractor;
+import use_case.train_model.ModelTrainer;
+import use_case.train_model.TrainModelDataAccessInterface;
+import use_case.train_model.TrainModelInteractor;
+import use_case.train_model.TrainModelOutputBoundary;
 import view.GenerateTextView;
-
-import javax.swing.BorderFactory;
-import javax.swing.JFrame;
-import javax.swing.JPanel;
-import java.awt.CardLayout;
-import java.awt.Dimension;
-import javax.swing.JToggleButton;
-import java.awt.BorderLayout;
-import java.awt.FlowLayout;
+import view.LoadCorpusPanel;
+import view.ModelFilePanel;
+import view.SegmentedControl;
+import view.Theme;
+import view.TrainingView;
 
 /**
  * Builds the application one view and one use case at a time. Each use case
@@ -79,13 +76,15 @@ public class AppBuilder {
     private final JPanel cardPanel = new JPanel(cardLayout);
 
     /** Where Train Model reads the corpus from. */
-    private final TrainModelDataAccessInterface corpusDataAccess = new PlaceholderCorpusDataAccessObject();
+    private final TrainModelDataAccessInterface corpusDataAccess =
+            new PlaceholderCorpusDataAccessObject();
     /** The model the app is using: the last one trained. Generate Text reads it from here. */
     private final ActiveModelStore activeModelStore = new ActiveModelStore();
     private final InMemoryCorpusStore corpusStore = new InMemoryCorpusStore();
     /** The trainer Train Model uses. Swap in the real trainer here. */
     private final ModelTrainer modelTrainer = new LanguageModelTrainer(
-            new DefaultModelFactory(), LanguageModelTrainer.TRANSFORMER, activeModelStore::setActiveModel);
+            new DefaultModelFactory(), LanguageModelTrainer.TRANSFORMER,
+            activeModelStore::setActiveModel);
 
     /** The training view model, created by {@link #addTrainingView()}. */
     private TrainingViewModel trainingViewModel;
@@ -155,11 +154,11 @@ public class AppBuilder {
             throw new IllegalStateException("Call addTrainingView() before addTrainModelUseCase()");
         }
         TrainModelOutputBoundary presenter = new TrainModelPresenter(trainingViewModel);
-        TrainModelInteractor interactor = new TrainModelInteractor(corpusSource, presenter, modelTrainer);
+        TrainModelInteractor interactor =
+                new TrainModelInteractor(corpusSource, presenter, modelTrainer);
         trainingView.setTrainModelController(new TrainModelController(interactor));
         return this;
     }
-
 
     /** Builds a fully usable offline Gutenberg tab, without depending on the unmerged real DAO. */
     public AppBuilder addGutenbergImport() {
@@ -197,14 +196,35 @@ public class AppBuilder {
     }
 
     /**
+     * Adds the Generate Text use case and connects it to the Generate Text view.
+     *
+     * @param modelSource looks up the active model for each request and returns an empty
+     *                    optional when no model is available
+     * @return this builder
+     * @throws IllegalStateException if {@link #addGenerateTextView()} has not been called
+     */
+    public AppBuilder addGenerateTextUseCase(GenerateTextDataAccessInterface modelSource) {
+        if (generateTextView == null) {
+            throw new IllegalStateException(
+                    "Call addGenerateTextView() before addGenerateTextUseCase()");
+        }
+        GenerateTextOutputBoundary presenter = new GenerateTextPresenter(generateTextViewModel);
+        GenerateTextInteractor interactor = new GenerateTextInteractor(
+                modelSource, presenter, new TemperatureTokenSampler());
+        generateTextView.setGenerateTextController(new GenerateTextController(interactor));
+        return this;
+    }
+
+    /**
      * Adds the Load Corpus screen and connects it to the shared corpus store.
      *
      * @return this builder
      */
-    public AppBuilder addLoadCorpus(){
+    public AppBuilder addLoadCorpus() {
         LoadCorpusViewModel viewModel = new LoadCorpusViewModel();
         LoadCorpusPresenter presenter = new LoadCorpusPresenter(viewModel);
-        LoadCorpusInteractor interactor = new LoadCorpusInteractor(new LocalCorpusFileReader(), corpusStore, presenter, 10);
+        LoadCorpusInteractor interactor = new LoadCorpusInteractor(
+                new LocalCorpusFileReader(), corpusStore, presenter, 10);
         LoadCorpusController controller = new LoadCorpusController(interactor);
 
         loadCorpusPanel = new LoadCorpusPanel(controller, viewModel);
@@ -220,24 +240,6 @@ public class AppBuilder {
         corpusOverviewPresenter.present(corpusStore.getCorpus());
         return this;
     }
-    /**
-     * Adds the Generate Text use case and connects it to the Generate Text view.
-     *
-     * @param modelSource looks up the active model for each request and returns an empty
-     *                    optional when no model is available
-     * @return this builder
-     * @throws IllegalStateException if {@link #addGenerateTextView()} has not been called
-     */
-    public AppBuilder addGenerateTextUseCase(GenerateTextDataAccessInterface modelSource) {
-        if (generateTextView == null) {
-            throw new IllegalStateException("Call addGenerateTextView() before addGenerateTextUseCase()");
-        }
-        GenerateTextOutputBoundary presenter = new GenerateTextPresenter(generateTextViewModel);
-        GenerateTextInteractor interactor = new GenerateTextInteractor(
-                modelSource, presenter, new TemperatureTokenSampler());
-        generateTextView.setGenerateTextController(new GenerateTextController(interactor));
-        return this;
-    }
 
     /**
      * Connects Save Output on the Generate tab to the local UTF-8 file writer.
@@ -247,10 +249,12 @@ public class AppBuilder {
      */
     public AppBuilder addExportTextUseCase() {
         if (generateTextView == null) {
-            throw new IllegalStateException("Call addGenerateTextView() before addExportTextUseCase()");
+            throw new IllegalStateException(
+                    "Call addGenerateTextView() before addExportTextUseCase()");
         }
         ExportTextPresenter presenter = new ExportTextPresenter(generateTextViewModel);
-        ExportTextInteractor interactor = new ExportTextInteractor(new LocalGeneratedTextWriter(), presenter);
+        ExportTextInteractor interactor =
+                new ExportTextInteractor(new LocalGeneratedTextWriter(), presenter);
         generateTextView.setExportTextController(new ExportTextController(interactor));
         return this;
     }
@@ -287,7 +291,8 @@ public class AppBuilder {
         }
         JToggleButton train = tabs.addOption("Train",
                 () -> cardLayout.show(cardPanel, trainingView.getViewName()));
-        tabs.addOption("Generate", () -> cardLayout.show(cardPanel, generateTextView.getViewName()));
+        tabs.addOption("Generate",
+                () -> cardLayout.show(cardPanel, generateTextView.getViewName()));
         // The training screen is the one shown first, so its tab starts selected.
         train.setSelected(true);
 
@@ -311,7 +316,6 @@ public class AppBuilder {
         } else {
             generateTextView.configureWindowClose(frame);
         }
-        JPanel root = new JPanel(new BorderLayout());
         JPanel topBar = new JPanel(new BorderLayout());
         topBar.setBackground(Theme.BACKGROUND);
         // Keeps the Save Model and Load Model buttons off the window's right edge.
@@ -322,6 +326,7 @@ public class AppBuilder {
         if (modelFilePanel != null) {
             topBar.add(modelFilePanel, BorderLayout.EAST);
         }
+        JPanel root = new JPanel(new BorderLayout());
         if (topBar.getComponentCount() > 0) {
             root.add(topBar, BorderLayout.NORTH);
         }

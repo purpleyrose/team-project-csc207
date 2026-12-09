@@ -19,6 +19,12 @@ public class SearchViewModel {
     /** The book metadata needed to display a result and later import the selected book. */
     public record BookResult(int id, String title, List<String> authors,
                              Map<String, String> formats) {
+        /**
+         * Validates the result and makes defensive copies of its collections.
+         *
+         * @throws NullPointerException if {@code title}, {@code authors} or {@code formats}
+         *     is null
+         */
         public BookResult {
             Objects.requireNonNull(title, "title");
             authors = List.copyOf(Objects.requireNonNull(authors, "authors"));
@@ -34,6 +40,11 @@ public class SearchViewModel {
 
     /** A consistent snapshot that the Swing panel can render in one pass. */
     public record SearchState(List<BookResult> books, String message, boolean searching) {
+        /**
+         * Validates the snapshot and makes a defensive copy of the book list.
+         *
+         * @throws NullPointerException if {@code books} or {@code message} is null
+         */
         public SearchState {
             books = List.copyOf(Objects.requireNonNull(books, "books"));
             Objects.requireNonNull(message, "message");
@@ -47,10 +58,20 @@ public class SearchViewModel {
         return state;
     }
 
+    /**
+     * Registers a listener for changes to the "state" property.
+     *
+     * @param listener the listener to add
+     */
     public void addPropertyChangeListener(PropertyChangeListener listener) {
         changes.addPropertyChangeListener(listener);
     }
 
+    /**
+     * Unregisters a previously added listener.
+     *
+     * @param listener the listener to remove
+     */
     public void removePropertyChangeListener(PropertyChangeListener listener) {
         changes.removePropertyChangeListener(listener);
     }

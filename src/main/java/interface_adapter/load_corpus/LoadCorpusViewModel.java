@@ -1,9 +1,8 @@
 package interface_adapter.load_corpus;
 
-import use_case.load_corpus.LoadCorpusOutputData;
-
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
+import use_case.load_corpus.LoadCorpusOutputData;
 
 /**
  * Holds the message shown after a load attempt.
@@ -13,7 +12,7 @@ public class LoadCorpusViewModel {
     private final PropertyChangeSupport changes = new PropertyChangeSupport(this);
     private LoadCorpusOutputData corpus;
 
-    public String getMessage(){
+    public String getMessage() {
         return message;
     }
 
@@ -22,7 +21,7 @@ public class LoadCorpusViewModel {
      *
      * @param message the new status message to display
      */
-    public void setMessage(String message){
+    public void setMessage(String message) {
         String oldMessage = this.message;
         this.message = message;
         changes.firePropertyChange("message", oldMessage, message);
@@ -33,7 +32,7 @@ public class LoadCorpusViewModel {
      *
      * @param corpus the latest corpus , which includes its sources, stats, and preview
      */
-    public void setCorpus(LoadCorpusOutputData corpus){
+    public void setCorpus(LoadCorpusOutputData corpus) {
         LoadCorpusOutputData oldCorpus = this.corpus;
         this.corpus = corpus;
         changes.firePropertyChange("corpus", oldCorpus, corpus);
@@ -44,7 +43,7 @@ public class LoadCorpusViewModel {
      *
      * @param listener the listener to notify when the message changes.
      */
-    public void addPropertyChangeListener(PropertyChangeListener listener){
+    public void addPropertyChangeListener(PropertyChangeListener listener) {
         changes.addPropertyChangeListener(listener);
     }
 }

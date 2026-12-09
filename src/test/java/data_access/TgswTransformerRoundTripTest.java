@@ -1,19 +1,19 @@
 package data_access;
 
-import static org.junit.jupiter.api.Assertions.*;
-
-import java.nio.file.Path;
-import java.util.Map;
-
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 import entities.CharTokenizer;
 import entities.DefaultTokenizerFactory;
 import entities.Model;
+import java.nio.file.Path;
+import java.util.Map;
 import model.BasicModelConfig;
-import model.TransformerModel;
 import model.DefaultModelFactory;
+import model.TransformerModel;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import torch.FastTensorFactory;
 import torch.Tensor;
 
@@ -32,7 +32,8 @@ class TgswTransformerRoundTripTest {
     @Test
     void transformerModelRoundTrips() throws Exception {
         CharTokenizer tokenizer = CharTokenizer.fromText("hello world\n");
-        BasicModelConfig config = BasicModelConfig.transformer(tokenizer.tokens().size(), 8, 16, 2, 4, 32)
+        BasicModelConfig config = BasicModelConfig.transformer(
+                tokenizer.tokens().size(), 8, 16, 2, 4, 32)
                 .withTrainingInfo(0.01, 300, 2.5, "test corpus");
         TransformerModel original = new TransformerModel(config, tokenizer, 42);
 
@@ -44,10 +45,10 @@ class TgswTransformerRoundTripTest {
         assertEquals("transformer", loaded.config().getArchitecture());
         assertEquals(config.getVocabSize(), loaded.config().getVocabSize());
         assertEquals(config.getContextLength(), loaded.config().getContextLength());
-        assertEquals(16, loaded.config().getDModel());
-        assertEquals(2, loaded.config().getNLayers());
-        assertEquals(4, loaded.config().getNHeads());
-        assertEquals(32, loaded.config().getDFf());
+        assertEquals(16, loaded.config().getModelDim());
+        assertEquals(2, loaded.config().getNumLayers());
+        assertEquals(4, loaded.config().getNumHeads());
+        assertEquals(32, loaded.config().getFeedForwardDim());
         assertEquals(300, loaded.config().getTrainSteps().getAsInt());
         assertEquals("test corpus", loaded.config().getCorpusName().get());
         assertEquals(tokenizer.tokens(), loaded.tokenizer().tokens());

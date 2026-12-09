@@ -1,35 +1,5 @@
 package view;
 
-import data_access.LocalGeneratedTextWriter;
-import interface_adapter.export_text.ExportTextController;
-import interface_adapter.export_text.ExportTextPresenter;
-import interface_adapter.generate_text.GenerateTextController;
-import interface_adapter.generate_text.GenerateTextPresenter;
-import interface_adapter.generate_text.GenerateTextViewModel;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.NullAndEmptySource;
-import org.junit.jupiter.params.provider.ValueSource;
-import use_case.export_text.ExportDestination;
-import use_case.export_text.ExportTextInteractor;
-import use_case.generate_text.GenerateTextInputData;
-
-import javax.swing.JButton;
-import javax.swing.JLabel;
-import javax.swing.JTextArea;
-import javax.swing.SwingUtilities;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -40,6 +10,35 @@ import static view.GenerateTextTestControls.outputOf;
 import static view.GenerateTextTestControls.requireControl;
 import static view.GenerateTextTestControls.requireLabel;
 import static view.GenerateTextTestControls.textAtStatus;
+
+import data_access.LocalGeneratedTextWriter;
+import interface_adapter.export_text.ExportTextController;
+import interface_adapter.export_text.ExportTextPresenter;
+import interface_adapter.generate_text.GenerateTextController;
+import interface_adapter.generate_text.GenerateTextPresenter;
+import interface_adapter.generate_text.GenerateTextViewModel;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JTextArea;
+import javax.swing.SwingUtilities;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
+import use_case.export_text.ExportDestination;
+import use_case.export_text.ExportTextInteractor;
+import use_case.generate_text.GenerateTextInputData;
 
 /** Tests the Generate form, streamed output and the text available to save after Stop. */
 class GenerateTextViewTest {
@@ -65,6 +64,7 @@ class GenerateTextViewTest {
             requireLabel(view, "Stopped");
         });
     }
+
     @ParameterizedTest(name = "Stop with workerFinished={0}")
     @ValueSource(booleans = {false, true})
     void stopClickKeepsVisibleTextAndAllowsAnotherRun(boolean workerFinished) throws Exception {
@@ -76,7 +76,8 @@ class GenerateTextViewTest {
             GenerateTextView view = new GenerateTextView(model);
 
             AtomicBoolean stopCalled = new AtomicBoolean();
-            view.setGenerateTextController(new GenerateTextController(request -> presenter.prepareSuccessView()) {
+            view.setGenerateTextController(new GenerateTextController(
+                    request -> presenter.prepareSuccessView()) {
                 @Override
                 public void stop() {
                     stopCalled.set(true);
@@ -84,8 +85,8 @@ class GenerateTextViewTest {
             });
 
             JButton stop = requireControl(view, JButton.class, "Stop");
-            JButton generate = requireControl(view, JButton.class, "Generate");
-            JTextArea output = (JTextArea) requireLabel(view, "Generated text").getLabelFor();
+            final JButton generate = requireControl(view, JButton.class, "Generate");
+            final JTextArea output = (JTextArea) requireLabel(view, "Generated text").getLabelFor();
 
             presenter.prepareProgressView(" queued");
             if (workerFinished) {
@@ -121,7 +122,7 @@ class GenerateTextViewTest {
     void standaloneViewStartsIdleAndDisconnected() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             GenerateTextView view = new GenerateTextView();
-            JButton generate = requireControl(view, JButton.class, "Generate");
+            final JButton generate = requireControl(view, JButton.class, "Generate");
 
             assertEquals("Generate", view.getViewName());
             requireLabel(view, "Idle");
@@ -140,12 +141,12 @@ class GenerateTextViewTest {
 
     @ParameterizedTest
     @CsvSource({
-            "Maximum new tokens, 1.5, Maximum new tokens must be a whole number.",
-            "Temperature, cold, Temperature must be a number.",
-            "Temperature, NaN, Temperature must be a finite number.",
-            "Temperature, Infinity, Temperature must be a finite number.",
-            "Write speed (tokens per second), fast, Write speed must be a whole number.",
-            "Write speed (tokens per second), 0, Write speed must be at least 1 token per second."
+        "Maximum new tokens, 1.5, Maximum new tokens must be a whole number.",
+        "Temperature, cold, Temperature must be a number.",
+        "Temperature, NaN, Temperature must be a finite number.",
+        "Temperature, Infinity, Temperature must be a finite number.",
+        "Write speed (tokens per second), fast, Write speed must be a whole number.",
+        "Write speed (tokens per second), 0, Write speed must be at least 1 token per second."
     })
     void invalidFieldShowsItsErrorAndPreservesOutput(String caption, String value, String error)
             throws Exception {
@@ -208,16 +209,17 @@ class GenerateTextViewTest {
         String prompt = "  First line\nSecond line  ";
         CompletableFuture<GenerateTextInputData> submitted = new CompletableFuture<>();
         GenerateTextViewModel model = new GenerateTextViewModel();
-        GenerateTextPresenter presenter = new GenerateTextPresenter(model);
+        final GenerateTextPresenter presenter = new GenerateTextPresenter(model);
         GenerateTextView view = onEdt(() -> new GenerateTextView(model));
         GenerateTextController controller = new GenerateTextController(submitted::complete);
         List<String> visibleUpdates = new ArrayList<>();
 
-        CompletableFuture<String> done = onEdt(() -> {
+        final CompletableFuture<String> done = onEdt(() -> {
             view.setGenerateTextController(controller);
             JTextArea output = outputOf(view);
             recordInsertions(output, visibleUpdates);
-            CompletableFuture<String> result = textAtStatus(requireLabel(view, "Idle"), "Done", output);
+            final CompletableFuture<String> result = textAtStatus(requireLabel(view, "Idle"),
+                    "Done", output);
 
             ((JTextArea) requireLabel(view, "Prompt").getLabelFor()).setText(prompt);
             field(view, "Maximum new tokens").setText(" 3 ");
@@ -269,10 +271,10 @@ class GenerateTextViewTest {
             }
 
             @Override
-            public void removeUpdate(DocumentEvent event) { }
+            public void removeUpdate(DocumentEvent event) {}
 
             @Override
-            public void changedUpdate(DocumentEvent event) { }
+            public void changedUpdate(DocumentEvent event) {}
         });
     }
 
@@ -291,7 +293,8 @@ class GenerateTextViewTest {
                 }
             });
 
-            CompletableFuture<String> result = textAtStatus(requireLabel(view, "Idle"), "Done", output);
+            final CompletableFuture<String> result = textAtStatus(requireLabel(view, "Idle"),
+                    "Done", output);
             view.setGenerateTextController(new GenerateTextController(request -> { }));
             requireControl(view, JButton.class, "Generate").doClick(0);
             presenter.prepareProgressView("First");
@@ -319,7 +322,7 @@ class GenerateTextViewTest {
             GenerateTextPresenter presenter = new GenerateTextPresenter(model);
             GenerateTextView view = new GenerateTextView(model);
             presenter.prepareFailureView("Earlier error");
-            JLabel error = requireLabel(view, "Earlier error");
+            final JLabel error = requireLabel(view, "Earlier error");
 
             presenter.prepareProgressView("Partial");
             presenter.prepareFailureView(message);
@@ -335,7 +338,7 @@ class GenerateTextViewTest {
     void stoppingBeforeFirstTokenIgnoresEmptyProgressAndLateFailure() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             GenerateTextViewModel model = new GenerateTextViewModel();
-            GenerateTextPresenter presenter = new GenerateTextPresenter(model);
+            final GenerateTextPresenter presenter = new GenerateTextPresenter(model);
             GenerateTextView view = new GenerateTextView(model);
             view.setGenerateTextController(new GenerateTextController(request -> { }));
 

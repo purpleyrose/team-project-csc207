@@ -1,24 +1,32 @@
 package app;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
 import entities.Corpus;
 import entities.GutenbergBook;
-import org.junit.jupiter.api.Test;
-import use_case.gutenberg_import.ImportCorpusDataAccessInterface;
-
-import javax.swing.SwingUtilities;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
-
-import static org.junit.jupiter.api.Assertions.*;
+import javax.swing.SwingUtilities;
+import org.junit.jupiter.api.Test;
+import use_case.gutenberg_import.ImportCorpusDataAccessInterface;
 
 class GutenbergPanelFactoryTest {
     @Test
     void wiresThePanelAndReturnsTheImportViewModel() throws Exception {
         ImportCorpusDataAccessInterface store = new ImportCorpusDataAccessInterface() {
             private Corpus corpus = new Corpus(List.of());
-            @Override public Corpus getCorpus() { return corpus; }
-            @Override public void setActiveCorpus(Corpus next) { corpus = next; }
+
+            @Override
+            public Corpus getCorpus() {
+                return corpus;
+            }
+
+            @Override
+            public void setActiveCorpus(Corpus next) {
+                corpus = next;
+            }
         };
 
         AtomicReference<GutenbergPanelFactory.Components> created = new AtomicReference<>();

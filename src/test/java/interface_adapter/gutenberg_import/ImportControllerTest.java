@@ -1,13 +1,11 @@
 package interface_adapter.gutenberg_import;
 
-import entities.GutenbergBook;
-import org.junit.jupiter.api.Test;
-import use_case.gutenberg_import.ImportInputBoundary;
-import use_case.gutenberg_import.ImportInputData;
-import use_case.gutenberg_import.ImportOutputBoundary;
-import use_case.gutenberg_import.ImportOutputData;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import javax.swing.SwingUtilities;
+import entities.GutenbergBook;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
@@ -15,8 +13,12 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-
-import static org.junit.jupiter.api.Assertions.*;
+import javax.swing.SwingUtilities;
+import org.junit.jupiter.api.Test;
+import use_case.gutenberg_import.ImportInputBoundary;
+import use_case.gutenberg_import.ImportInputData;
+import use_case.gutenberg_import.ImportOutputBoundary;
+import use_case.gutenberg_import.ImportOutputData;
 
 class ImportControllerTest {
 
@@ -107,7 +109,9 @@ class ImportControllerTest {
             }
         });
         ImportController controller = new ImportController(
-                data -> { throw new IllegalStateException("Unexpected download failure"); }, model);
+                data -> {
+                    throw new IllegalStateException("Unexpected download failure");
+                }, model);
         SwingUtilities.invokeAndWait(() -> assertTrue(controller.execute(BOOK)));
         assertTrue(failed.await(3, TimeUnit.SECONDS));
         assertFalse(model.getState().importing());

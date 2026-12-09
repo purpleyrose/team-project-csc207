@@ -1,9 +1,6 @@
 package data_access;
 
 import entities.GutenbergBook;
-import use_case.gutenberg_import.DownloadDataAccessInterface;
-import use_case.gutenberg_search.SearchDataAccessInterface;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -12,6 +9,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import use_case.gutenberg_import.DownloadDataAccessInterface;
+import use_case.gutenberg_search.SearchDataAccessInterface;
 
 /**
  * An offline substitute for the real Gutenberg search AND download DAOs.
@@ -65,12 +64,13 @@ public final class InMemoryGutenbergDataAccessObject
         try (InputStream stream = InMemoryGutenbergDataAccessObject.class
                 .getResourceAsStream(record.resourcePath)) {
             if (stream == null) {
-                throw new IllegalStateException("Missing sample text resource: " + record.resourcePath);
+                throw new IllegalStateException(
+                        "Missing sample text resource: " + record.resourcePath);
             }
             return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
-        }
-        catch (IOException exception) {
-            throw new IllegalStateException("Could not read sample book: " + record.book.getTitle(), exception);
+        } catch (IOException exception) {
+            throw new IllegalStateException(
+                    "Could not read sample book: " + record.book.getTitle(), exception);
         }
     }
 

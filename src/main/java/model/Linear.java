@@ -1,15 +1,12 @@
 package model;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Random;
 import torch.FastTensorFactory;
 import torch.TensorFactory;
 import torch.autograd.Parameter;
 import torch.autograd.Variable;
-
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Random;
-
-
 
 /**
  * A fully connected linear layer that applies a learned weight matrix and an optional bias.
@@ -23,7 +20,6 @@ public final class Linear {
     /** Standard deviation of the initial Gaussian weight values. */
     private static final float INIT_STD = 0.02f;
 
-
     /** Prefix used for this layer's named parameters. */
     private final String name;
     /** Weight matrix initialized with small Gaussian random values. */
@@ -31,9 +27,9 @@ public final class Linear {
     /** Optional bias vector, or {@code null} when this layer has no bias. */
     private final Parameter bias;
 
-
     /**
-     * Creates a linear layer with Gaussian-initialized weights and an optional zero-initialized bias.
+     * Creates a linear layer with Gaussian-initialized weights and an optional zero-initialized
+     * bias.
      *
      * @param name        prefix used for the names returned by {@link #namedParameters()}
      * @param inFeatures  number of input features
@@ -47,7 +43,7 @@ public final class Linear {
             weights[i] = (float) (random.nextGaussian() * INIT_STD);
         }
 
-        this.weight  = new Parameter(FACTORY.create(weights, new int[]{inFeatures, outFeatures}));
+        this.weight = new Parameter(FACTORY.create(weights, new int[] {inFeatures, outFeatures}));
         this.bias = hasBias ? new Parameter(FACTORY.zeros(outFeatures)) : null;
         this.name = name;
     }

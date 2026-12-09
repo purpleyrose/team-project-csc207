@@ -6,6 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static view.GenerateTextTestControls.onEdt;
 import static view.GenerateTextTestControls.requireControl;
 
+import interface_adapter.save_load_model.LoadModelPresenter;
+import interface_adapter.save_load_model.SaveLoadModelController;
+import interface_adapter.save_load_model.SaveLoadModelViewModel;
+import interface_adapter.save_load_model.SaveModelPresenter;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -14,17 +18,10 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.SwingUtilities;
-
 import org.junit.jupiter.api.Test;
-
-import interface_adapter.save_load_model.LoadModelPresenter;
-import interface_adapter.save_load_model.SaveLoadModelController;
-import interface_adapter.save_load_model.SaveLoadModelViewModel;
-import interface_adapter.save_load_model.SaveModelPresenter;
 import use_case.save_load_model.LoadModelOutputData;
 import use_case.save_load_model.SaveModelOutputData;
 
@@ -61,7 +58,8 @@ class ModelFilePanelTest {
             },
             request -> {
                 calls.add("load " + request.path());
-                loadPresenter.prepareSuccessView(new LoadModelOutputData("hamlet.tgsw", "transformer", 65, 32));
+                loadPresenter.prepareSuccessView(new LoadModelOutputData("hamlet.tgsw",
+                        "transformer", 65, 32));
                 reported.complete(null);
             });
 
@@ -109,7 +107,7 @@ class ModelFilePanelTest {
     }
 
     @Test
-    void buttonsStayDisabledUntilAControllerIsSet() throws Exception {
+    void buttonsStayDisabledUntilControllerIsSet() throws Exception {
         ModelFilePanel panel = onEdt(() -> new ModelFilePanel(viewModel));
 
         assertFalse(onEdt(() -> requireControl(panel, JButton.class, "Save Model").isEnabled()));
@@ -120,7 +118,8 @@ class ModelFilePanelTest {
     void savesToTheChosenFileAndShowsTheResult() throws Exception {
         ModelFilePanel panel = panel();
 
-        SwingUtilities.invokeAndWait(() -> requireControl(panel, JButton.class, "Save Model").doClick(0));
+        SwingUtilities.invokeAndWait(
+                () -> requireControl(panel, JButton.class, "Save Model").doClick(0));
         awaitResult();
 
         assertEquals(List.of("save " + chosen), calls);
@@ -132,19 +131,22 @@ class ModelFilePanelTest {
     void loadsTheChosenFileAndSummarisesTheModel() throws Exception {
         ModelFilePanel panel = panel();
 
-        SwingUtilities.invokeAndWait(() -> requireControl(panel, JButton.class, "Load Model").doClick(0));
+        SwingUtilities.invokeAndWait(
+                () -> requireControl(panel, JButton.class, "Load Model").doClick(0));
         awaitResult();
 
         assertEquals(List.of("load " + chosen), calls);
-        assertEquals("Loaded hamlet.tgsw: transformer model, 65 tokens, context length 32.", statusText(panel));
+        assertEquals("Loaded hamlet.tgsw: transformer model, 65 tokens, context length 32.",
+                statusText(panel));
     }
 
     @Test
-    void disablesBothButtonsWhileARequestRuns() throws Exception {
+    void disablesBothButtonsWhileRequestRuns() throws Exception {
         hold = true;
         ModelFilePanel panel = panel();
 
-        SwingUtilities.invokeAndWait(() -> requireControl(panel, JButton.class, "Save Model").doClick(0));
+        SwingUtilities.invokeAndWait(
+                () -> requireControl(panel, JButton.class, "Save Model").doClick(0));
 
         assertEquals("Saving hamlet.tgsw…", statusText(panel));
         assertFalse(onEdt(() -> requireControl(panel, JButton.class, "Save Model").isEnabled()));
@@ -157,11 +159,12 @@ class ModelFilePanelTest {
     }
 
     @Test
-    void showsTheFirstLineOfAFailureAndTheWholeMessageInADialog() throws Exception {
+    void showsTheFirstLineOfFailureAndTheWholeMessageInDialog() throws Exception {
         saveFailure = "Could not save hamlet.tgsw.\nDisk full";
         ModelFilePanel panel = panel();
 
-        SwingUtilities.invokeAndWait(() -> requireControl(panel, JButton.class, "Save Model").doClick(0));
+        SwingUtilities.invokeAndWait(
+                () -> requireControl(panel, JButton.class, "Save Model").doClick(0));
         awaitResult();
 
         assertEquals("Could not save hamlet.tgsw.", statusText(panel));

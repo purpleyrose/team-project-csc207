@@ -1,5 +1,9 @@
 package view;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import entities.GutenbergBook;
 import interface_adapter.gutenberg_import.ImportController;
 import interface_adapter.gutenberg_import.ImportPresenter;
@@ -7,16 +11,6 @@ import interface_adapter.gutenberg_import.ImportViewModel;
 import interface_adapter.gutenberg_search.SearchController;
 import interface_adapter.gutenberg_search.SearchPresenter;
 import interface_adapter.gutenberg_search.SearchViewModel;
-import org.junit.jupiter.api.Test;
-import use_case.gutenberg_import.ImportOutputData;
-import use_case.gutenberg_search.SearchInputData;
-
-import javax.swing.JButton;
-import javax.swing.JCheckBox;
-import javax.swing.JList;
-import javax.swing.JLabel;
-import javax.swing.JTextField;
-import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Container;
 import java.util.List;
@@ -25,8 +19,15 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-
-import static org.junit.jupiter.api.Assertions.*;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+import org.junit.jupiter.api.Test;
+import use_case.gutenberg_import.ImportOutputData;
+import use_case.gutenberg_search.SearchInputData;
 
 class GutenbergImportPanelTest {
     private static final SearchViewModel.BookResult TEXT_BOOK =
@@ -75,9 +76,9 @@ class GutenbergImportPanelTest {
                     new ImportController(data -> { }, imports), imports);
             JTextField query = find(panel, "gutenbergQueryField", JTextField.class);
             JTextField start = find(panel, "gutenbergStartYearField", JTextField.class);
-            JTextField end = find(panel, "gutenbergEndYearField", JTextField.class);
+            final JTextField end = find(panel, "gutenbergEndYearField", JTextField.class);
             JButton searchButton = find(panel, "gutenbergSearchButton", JButton.class);
-            JLabel feedback = find(panel, "gutenbergSearchStatus", JLabel.class);
+            final JLabel feedback = find(panel, "gutenbergSearchStatus", JLabel.class);
 
             query.setText("Swift");
             start.setText("wrong");
@@ -130,7 +131,8 @@ class GutenbergImportPanelTest {
                 new ImportController(data -> {
                     received.set(data.getBook());
                     new ImportPresenter(imports).prepareSuccessView(new ImportOutputData(
-                            data.getBook().getId(), data.getBook().getTitle(), 19495, 27000, 2, true));
+                            data.getBook().getId(), data.getBook().getTitle(), 19495, 27000,
+                            2, true));
                     called.countDown();
                 }, imports), imports);
 
@@ -154,9 +156,11 @@ class GutenbergImportPanelTest {
         SwingUtilities.invokeAndWait(() -> {
             Fixture fixture = fixture();
             fixture.search.showResults(List.of(TEXT_BOOK));
-            assertEquals(1, find(fixture.panel, "gutenbergResultsList", JList.class).getModel().getSize());
+            assertEquals(1,
+                    find(fixture.panel, "gutenbergResultsList", JList.class).getModel().getSize());
             fixture.search.showError("Could not contact Gutendex");
-            assertEquals(0, find(fixture.panel, "gutenbergResultsList", JList.class).getModel().getSize());
+            assertEquals(0,
+                    find(fixture.panel, "gutenbergResultsList", JList.class).getModel().getSize());
             assertTrue(find(fixture.panel, "gutenbergSearchStatus", JLabel.class)
                     .getText().contains("Could not contact"));
             assertFalse(find(fixture.panel, "gutenbergImportButton", JButton.class).isEnabled());
@@ -164,7 +168,7 @@ class GutenbergImportPanelTest {
     }
 
     private record Fixture(SearchViewModel search, ImportViewModel imports,
-                           GutenbergImportPanel panel) { }
+                           GutenbergImportPanel panel) {}
 
     @SuppressWarnings("unchecked")
     private static <T extends Component> T find(
