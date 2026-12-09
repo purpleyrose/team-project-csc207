@@ -17,7 +17,7 @@
 
 Text Generation Studio is a desktop application for training and running small transformer language models, written entirely in Java with no machine-learning libraries. The neural network maths runs on our own tensor engine (`torch.Tensor`, `NaiveTensor`).
 
-Our focus is **Early Modern English (1500–1750)**. A user builds a corpus by loading their own text files or by importing public-domain books from Project Gutenberg. They then train a model on that corpus and generate new text in the style of the period from a prompt. Trained models are saved in our own weight format (`.tgsw`), so they can be reloaded and shared without retraining.
+A user builds a corpus by loading their own text files or by importing public-domain books from Project Gutenberg. They then train a model on that corpus and generate new text in the style of the period from a prompt. Trained models are saved in our own weight format (`.tgsw`), so they can be reloaded and shared without retraining.
 
 ---
 
