@@ -133,13 +133,57 @@ The Import from Project Gutenberg use case sends search requests to Gutendex (fo
 
 ## Design Diagrams
 
-### UML Class Diagram
+Every use case has at least one sequence diagram, which shows what happens when the user acts. Load Corpus, Import from Project Gutenberg, Train Model and Generate Text also have a UML class diagram, which shows how their classes depend on each other across the Clean Architecture layers. The images are in [`diagrams/`](diagrams/).
 
-*(To be added.)*
+### Use Case 1: Load Corpus
 
-### Sequence Diagrams
+**UML class diagram:** the interactor reads files only through the `CorpusFileReader` interface, so a fake reader can replace the real one in tests.
 
-*(To be added — one per use case.)*
+![Load Corpus UML class diagram](diagrams/load-corpus-class.png)
+
+**Sequence diagram:** what happens after the user selects local files.
+
+![Load Corpus sequence diagram](diagrams/load-corpus-sequence.png)
+
+### Use Case 2: Import from Project Gutenberg
+
+**UML class diagram:** the search and import interactors depend on data access interfaces, not on HTTP or JSON code.
+
+![Gutenberg import UML class diagram](diagrams/gutenberg-class.png)
+
+**Sequence diagrams:** searching Gutendex, then importing the selected book.
+
+![Gutenberg search sequence diagram](diagrams/gutenberg-search-sequence.png)
+
+![Gutenberg import sequence diagram](diagrams/gutenberg-import-sequence.png)
+
+### Use Case 3: Train Model
+
+**UML class diagram:** `LanguageModelTrainer` and `InMemoryCorpusStore` implement interfaces owned by the use case, so every dependency points inward.
+
+![Train Model UML class diagram](diagrams/train-model-class.png)
+
+**Sequence diagram:** what happens when the user presses Train, including the training loop and Stop.
+
+![Train Model sequence diagram](diagrams/train-model-sequence.png)
+
+### Use Case 4: Save and Load Model
+
+**Sequence diagrams:** saving the active model to a `.tgsw` file, and loading one back.
+
+![Save Model sequence diagram](diagrams/save-model-sequence.png)
+
+![Load Model sequence diagram](diagrams/load-model-sequence.png)
+
+### Use Case 5: Generate Text
+
+**UML class diagram:** generation reaches the trained model through the `ModelGeneration` interface and picks each token with a `TokenSampler`.
+
+![Generate Text UML class diagram](diagrams/generate-text-class.png)
+
+**Sequence diagram:** what happens when the user presses Generate, including Stop.
+
+![Generate Text sequence diagram](diagrams/generate-text-sequence.png)
 
 ---
 
